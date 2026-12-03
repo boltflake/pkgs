@@ -1,0 +1,83 @@
+# The hourly backstop, started about hourly by the watcher (watcher.ts,
+# sendTimed); the schedule below is GitHub's best-effort fallback, which
+# drops runs, and what runs it while the watcher is down or not set up yet.
+# Outside update.yml's concurrency group, so a waiting dispatch can't replace
+# it. Two independent jobs:
+#   dispatch  starts an ordinary update.yml run, whatever the watcher's
+#             health, so updates still arrive while the watcher is dead
+#             (update.yml has no schedule of its own)
+#   issues    reads the watcher's /health, works out watcher-stalled,
+#             watcher-auth and update-lag (scripts/ci/health.ts) and writes
+#             them, in the shared `issues` concurrency group
+# `issues` needs the repository variable WATCHER_URL and the secret
+# WATCHER_HEALTH_TOKEN.
+name: health
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  # Only once updates are on (UPDATES, see update.yml's gate job).
+  dispatch:
+    if: vars.UPDATES == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  issues:
+    if: vars.UPDATES == 'true' && vars.WATCHER_URL != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    concurrency:
+      group: issues
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Main as it is now, even in a re-run of an old check: lag is
+          # judged against today's pins (as tooling.yml does).
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          nix: "false"
+      - name: Read the watcher's health
+        env:
+          URL: ${{ vars.WATCHER_URL }}
+          TOKEN: ${{ secrets.WATCHER_HEALTH_TOKEN }}
+        run: |
+          # The reply, or (if fetching it failed) the error as text:
+          # health.ts tells them apart.
+          # Written with -o, so a retry starts the file again.
+          out="$RUNNER_TEMP/health.json"
+          : > "$out"
+          if ! curl -sS --fail-with-body --max-time 20 --retry 2 --retry-all-errors -o "$out" -H "Authorization: Bearer $TOKEN" "$URL/health" 2> "$RUNNER_TEMP/curl.err"; then
+            { cat "$RUNNER_TEMP/curl.err"; head -c 300 "$out"; } > "$out.err"
+            mv "$out.err" "$out"
+          fi
+      - name: Write issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          obs="$RUNNER_TEMP/observations-health.json"
+          node scripts/ci/health.ts "$RUNNER_TEMP/health.json" > "$obs"
+          # As escaped text: versions and details come from upstream.
+          { echo '<pre>'; jq -r '.observations[] | "\(.kind) \(.package // "") \(.version // "") \(.detail)" | @html' "$obs"; echo '</pre>'; } >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/issues.ts "$obs"

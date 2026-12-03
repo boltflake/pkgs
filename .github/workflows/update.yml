@@ -1,14 +1,16 @@
-# Hourly upstream check: resolve new versions (honouring held versions and
+# Upstream check: resolve new versions (honouring held versions and
 # browser wait clocks from open automation issues), test on both
 # architectures, publish to main, push only allowlisted free packages to
 # Cachix, run optional browser variants, and reconcile operational issues.
+# Started by the watcher on each new upstream version (watcher/), by
+# health.yml every hour, or by hand; it has no schedule of its own.
 # Gated by repository variable UPDATES == 'true' (and CACHIX_CACHE /
 # CACHIX_AUTH_TOKEN for caching).
 name: update
+# The status page leaves a dry run out by this name (scripts/ci/status-reads.ts).
+run-name: ${{ inputs.dry_run == 'true' && 'update (dry run)' || 'update' }}
 
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       attempt:
@@ -123,6 +125,19 @@ jobs:
           name: resolved
           path: ${{ runner.temp }}/resolved
           retention-days: 3
+
+  # The status page shows the candidate as testing while the tests run.
+  announce:
+    needs: resolve
+    if: needs.resolve.outputs.changed == 'true' && inputs.dry_run != 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "::warning::couldn't start pages.yml"
 
   test:
     needs: [gate, resolve]

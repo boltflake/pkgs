@@ -19,6 +19,9 @@ export const PROBLEM_KINDS = new Set([
   "browser-waiting",
   "browser-failed",
   "tooling-outdated",
+  "watcher-stalled",
+  "watcher-auth",
+  "update-lag",
 ]);
 
 export interface IssueState {
@@ -76,6 +79,12 @@ export function clears(clearer: Observation, open: IssueState): boolean {
       return open.kind === "browser-failed" && open.package === clearer.package && open.channel === clearer.channel;
     case "tooling-ok":
       return open.kind === "tooling-outdated" && open.package === clearer.package;
+    case "watcher-alive":
+      return open.kind === "watcher-stalled";
+    case "watcher-auth-ok":
+      return open.kind === "watcher-auth";
+    case "lag-ok":
+      return open.kind === "update-lag" && open.package === clearer.package;
     default:
       return false;
   }

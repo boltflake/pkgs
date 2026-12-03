@@ -85,6 +85,9 @@ async function main(argv: string[]): Promise<void> {
       return;
     }
     for (const p of pins) observations.push(obs("test-passed", p.name, p.version));
+    // The status page, at once: GitHub starts no workflow_run for a run its
+    // own token dispatched, and the hourly rebuild may be most of an hour off.
+    await gh.dispatch("pages.yml", "main").catch((e) => console.error(`publish: couldn't start pages.yml: ${e?.message ?? e}`));
     console.log(JSON.stringify({ observations, published: tree, sha, dryRun: null }, null, 2));
   } finally {
     tryRun("git", pushArgs(`:${ref}`));

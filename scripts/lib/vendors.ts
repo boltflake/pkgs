@@ -107,7 +107,7 @@ export const io = {
 const coderabbit: Resolver = async (version, _previous, auto) => {
   let movedAt: string | null = null;
   if (version === null) {
-    const latest = await io.getResponse(`${CODERABBIT.baseUrl}/latest/VERSION`);
+    const latest = await io.getResponse(CODERABBIT.latest);
     version = latest.body.toString("utf8").trim();
     movedAt = latest.headers.get("last-modified");
   }

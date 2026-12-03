@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["shared", "scripts", "tests"]
+  "include": ["shared", "scripts", "tests", "watcher"]
 }

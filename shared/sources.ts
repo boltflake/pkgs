@@ -40,11 +40,18 @@ export const CODERABBIT = {
     "aarch64-linux": "coderabbit-linux-arm64.zip",
   } as Record<string, string>,
   keyPath: "keys/coderabbit-release.pem",
+  /** The pointer to the newest release: a bare version, sometimes a nightly's. */
+  latest: `${VENDOR_URLS.coderabbit}/latest/VERSION`,
 };
 
 /** A version string as a vendor may publish it, or null. */
 export const plausibleVersion = (v: unknown): string | null =>
   typeof v === "string" && /^[0-9A-Za-z][0-9A-Za-z.+-]*$/.test(v.trim()) ? v.trim() : null;
+
+/** A plain X.Y.Z release version, or null: the only kind boat and coderabbit
+ * are pinned at (a nightly or a prerelease isn't one). */
+export const plainVersion = (v: unknown): string | null =>
+  typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v.trim()) ? v.trim() : null;
 
 /** Compare two dotted-numeric versions (or null if either isn't one). */
 export function compareVersions(a: string, b: string): number | null {

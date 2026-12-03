@@ -145,6 +145,10 @@ programs.boltflake-pkgs.coderabbit = {
 boltflake-pkgs.packages.${system}.coderabbit.override { telemetry = false; }
 ```
 
+## Updates
+
+New upstream releases are picked up automatically. A small watcher checks each upstream every minute and starts an update run, which pins the new version, tests it on both architectures and only then moves `main`; an hourly run is the fallback. A release that fails its checks is held in an open issue and never reaches `main`. [MAINTAINING.md](MAINTAINING.md) has the details.
+
 ## Binary cache
 
 Public binary caching for free packages (`boat` and `agent-browser`) is not yet enabled (`lib/cache.nix` has `publicKey = null`). Once a Cachix cache and signing key are configured, `programs.boltflake-pkgs.binaryCache` (default `true` on NixOS) will configure it automatically for free packages. `coderabbit` and `google-chrome` are always excluded from any public cache.
