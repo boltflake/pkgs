@@ -1,5 +1,7 @@
 # boltflake/pkgs
 
+<a href="https://boltflake.github.io/pkgs/"><img src="docs/live-status.svg" width="272" alt="Live: package status"></a>
+
 Standalone NixOS packages maintained by [boltflake](https://github.com/boltflake), built cleanly for Linux (`x86_64-linux` and `aarch64-linux`) with pinned upstream releases, disabled self-updaters, and automated checks.
 
 ## Packages
