@@ -1,0 +1,330 @@
+# Hourly upstream check: resolve new versions (honouring held versions and
+# browser wait clocks from open automation issues), test on both
+# architectures, publish to main, push only allowlisted free packages to
+# Cachix, run optional browser variants, and reconcile operational issues.
+# Gated by repository variable UPDATES == 'true' (and CACHIX_CACHE /
+# CACHIX_AUTH_TOKEN for caching).
+name: update
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      attempt:
+        description: Re-dispatch attempt counter
+        default: "0"
+      dry_run:
+        description: Run without pushing or writing issues
+        default: "false"
+      retry:
+        description: Retry previously held versions
+        default: "false"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: vars.UPDATES == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      current: ${{ steps.check.outputs.current }}
+      head: ${{ steps.check.outputs.head }}
+      head_tree: ${{ steps.check.outputs.head_tree }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          nix: "false"
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt || '0' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          head=$(git rev-parse HEAD)
+          head_tree=$(git rev-parse "HEAD^{tree}")
+          {
+            echo "head=$head"
+            echo "head_tree=$head_tree"
+            node scripts/ci/gate.ts "${{ github.sha }}" "$head"
+          } >> "$GITHUB_OUTPUT"
+
+  resolve:
+    needs: gate
+    if: needs.gate.outputs.current == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      changed: ${{ steps.resolve.outputs.changed }}
+      tree: ${{ steps.resolve.outputs.tree }}
+      names: ${{ steps.resolve.outputs.names }}
+      variant_args: ${{ steps.resolve.outputs.variant_args }}
+      retest_args: ${{ steps.resolve.outputs.retest_args }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          RETRY: ${{ inputs.retry || 'false' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/resolved"
+          node scripts/ci/state.ts > "$RUNNER_TEMP/resolved/state.json"
+          jq '.retest' "$RUNNER_TEMP/resolved/state.json" > "$RUNNER_TEMP/resolved/retest.json"
+          retry_flag=()
+          if [ "$RETRY" = "true" ]; then retry_flag=(--retry); fi
+          node scripts/update.ts \
+            --state="$RUNNER_TEMP/resolved/state.json" \
+            --out-dir="$RUNNER_TEMP/resolved" \
+            "${retry_flag[@]}" > "$RUNNER_TEMP/resolved/summary.json"
+          names=$(jq -r '.changes | keys | join(",")' "$RUNNER_TEMP/resolved/summary.json")
+          variant_args=$(node scripts/ci/variants.ts args "$names" "$RUNNER_TEMP/resolved/retest.json")
+          retest_args=$(node scripts/ci/variants.ts args "" "$RUNNER_TEMP/resolved/retest.json")
+          {
+            echo "names=$names"
+            echo "variant_args=$variant_args"
+            echo "retest_args=$retest_args"
+          } >> "$GITHUB_OUTPUT"
+          if [ -n "$names" ]; then
+            cp "$RUNNER_TEMP"/resolved/candidate/*.json versions/
+            git add versions
+            tree=$(git write-tree)
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "tree=" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          overwrite: true
+          name: resolved
+          path: ${{ runner.temp }}/resolved
+          retention-days: 3
+
+  test:
+    needs: [gate, resolve]
+    if: needs.resolve.outputs.changed == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [x86_64-linux, aarch64-linux]
+    runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.head }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: resolved
+          path: ${{ runner.temp }}/resolved
+      - uses: ./.github/actions/setup
+      - name: Apply candidate and test
+        run: |
+          cp "$RUNNER_TEMP"/resolved/candidate/*.json versions/
+          node scripts/ci/test.ts candidate "${{ matrix.system }}" "$RUNNER_TEMP/out" \
+            --agent-browser \
+            --candidate-dir="$RUNNER_TEMP/resolved/candidate"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          overwrite: true
+          name: test-${{ matrix.system }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+
+  publish:
+    needs: [gate, resolve, test]
+    if: needs.resolve.outputs.changed == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      statuses: write
+      actions: write
+    outputs:
+      published: ${{ steps.pub.outputs.published }}
+      sha: ${{ steps.pub.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: resolved
+          path: ${{ runner.temp }}/resolved
+      - uses: ./.github/actions/setup
+        with:
+          nix: "false"
+      - id: pub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ATTEMPT: ${{ inputs.attempt || '0' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          EXPECTED_TREE: ${{ needs.resolve.outputs.tree }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pub"
+          node scripts/ci/publish.ts "$RUNNER_TEMP/resolved/candidate" "$EXPECTED_TREE" > "$RUNNER_TEMP/pub/observations-publish.json"
+          published=$(jq -r '.published // ""' "$RUNNER_TEMP/pub/observations-publish.json")
+          sha=$(jq -r '.sha // ""' "$RUNNER_TEMP/pub/observations-publish.json")
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          overwrite: true
+          name: publish-obs
+          path: ${{ runner.temp }}/pub
+          retention-days: 3
+
+  cache:
+    needs: [gate, resolve, publish]
+    if: needs.publish.outputs.published != '' && vars.CACHIX_CACHE != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [x86_64-linux, aarch64-linux]
+    runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.dry_run == 'true' && needs.gate.outputs.head || needs.publish.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.dry_run == 'true'
+        with:
+          name: resolved
+          path: ${{ runner.temp }}/resolved
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-${{ matrix.system }}
+          path: ${{ runner.temp }}/test
+      - uses: ./.github/actions/setup
+      # skipPush: true is mandatory so cachix-action never uploads build
+      # outputs before cache.ts verifies the allowlist, licenses, and closure.
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        if: inputs.dry_run != 'true'
+        with:
+          name: ${{ vars.CACHIX_CACHE }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
+      - name: Verify allowlist, licenses, and push to Cachix
+        env:
+          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            cp "$RUNNER_TEMP"/resolved/candidate/*.json versions/
+          fi
+          mkdir -p "$RUNNER_TEMP/cache"
+          node scripts/ci/cache.ts "$RUNNER_TEMP/test/manifest-candidate-${{ matrix.system }}.json" "${{ matrix.system }}" > "$RUNNER_TEMP/cache/cache-${{ matrix.system }}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          overwrite: true
+          name: cache-${{ matrix.system }}
+          path: ${{ runner.temp }}/cache
+          retention-days: 3
+
+  variants:
+    needs: [gate, resolve, publish]
+    if: always() && needs.gate.outputs.current == 'true' && inputs.dry_run != 'true' && ((needs.publish.outputs.published != '' && needs.resolve.outputs.variant_args != '') || (needs.publish.outputs.published == '' && needs.resolve.outputs.retest_args != ''))
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [x86_64-linux, aarch64-linux]
+    runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.sha || needs.gate.outputs.head }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Run report-only optional browser variants
+        env:
+          TARGET_TREE: ${{ needs.publish.outputs.published || needs.gate.outputs.head_tree }}
+          VARIANT_ARGS: ${{ needs.publish.outputs.published != '' && needs.resolve.outputs.variant_args || needs.resolve.outputs.retest_args }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/variants"
+          # shellcheck disable=SC2086
+          node scripts/ci/variants.ts run "${{ matrix.system }}" "$RUNNER_TEMP/variants/results-${{ matrix.system }}.json" \
+            --tree="$TARGET_TREE" $VARIANT_ARGS
+          node scripts/ci/variants.ts observations "$TARGET_TREE" "$RUNNER_TEMP/variants/results-${{ matrix.system }}.json" \
+            > "$RUNNER_TEMP/variants/observations-variants-${{ matrix.system }}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          overwrite: true
+          name: variants-${{ matrix.system }}
+          path: ${{ runner.temp }}/variants
+          retention-days: 3
+
+  issues:
+    needs: [gate, resolve, test, publish, cache, variants]
+    if: always() && needs.gate.outputs.current == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    concurrency:
+      group: issues
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          nix: "false"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/artifacts
+      - name: Reconcile issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          shopt -s nullglob
+          files=(
+            "$RUNNER_TEMP"/artifacts/resolved/observations.json
+            "$RUNNER_TEMP"/artifacts/test-*/observations-test-*.json
+            "$RUNNER_TEMP"/artifacts/publish-obs/observations-publish.json
+            "$RUNNER_TEMP"/artifacts/cache-*/cache-*.json
+            "$RUNNER_TEMP"/artifacts/variants-*/observations-variants-*.json
+          )
+          if [ "${#files[@]}" -gt 0 ]; then
+            node scripts/ci/issues.ts "${files[@]}"
+          fi

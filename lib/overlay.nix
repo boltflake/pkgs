@@ -1,0 +1,25 @@
+# Which of this flake's packages the overlay puts at the top level of pkgs.
+# Every package is under pkgs.boltflake-pkgs.<name>; only `candidates` are also
+# added at the top level, and each only if the user's nixpkgs has no package
+# of that name, or has the same program under it (`sameAsNixpkgs`). So a
+# nixpkgs that gains a different program under one of these names keeps it.
+#
+# The names are written out, not derived from the packages, so the
+# overlay's attribute names never depend on evaluating a package.
+{
+  candidates = [
+    "boat"
+    "agent-browser"
+    "coderabbit"
+  ];
+  # Checked by hand against nixpkgs (description, homepage, source): the
+  # same program, at the same or a newer version, so ours may replace it.
+  sameAsNixpkgs = [
+    # vercel-labs/agent-browser, built from source there; nothing in
+    # nixpkgs builds on it.
+    "agent-browser"
+  ];
+  # Never at the top level, only under pkgs.boltflake-pkgs. Every package is in
+  # `candidates` or here (the overlay check), so a new one has to be placed.
+  notTopLevel = [ ];
+}

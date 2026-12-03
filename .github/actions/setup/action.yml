@@ -1,0 +1,25 @@
+name: setup
+description: Put Node 26 on PATH, and install Nix if asked
+inputs:
+  nix:
+    description: Install Nix (and take Node from the pinned nixpkgs)
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - if: inputs.nix == 'true'
+      uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      with:
+        extra_nix_config: |
+          timeout = 3600
+    - name: Node 26 from the pinned nixpkgs
+      if: inputs.nix == 'true'
+      shell: bash
+      run: | # zizmor: ignore[github-env]
+        node=$(nix build --inputs-from . "nixpkgs#nodejs_26^out" --no-link --print-out-paths)
+        [ -x "$node/bin/node" ] || { echo "no node in $node"; exit 1; }
+        echo "$node/bin" >> "$GITHUB_PATH"
+    - if: inputs.nix != 'true'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 26

@@ -1,0 +1,91 @@
+# Branch CI for human changes: requires one commit on top of main, runs the
+# full suite on x86_64-linux and aarch64-linux, and posts the `tested` status.
+name: ci
+
+on:
+  push:
+    branches-ignore: [main, "bot/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  one-commit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exactly one commit on top of main
+        run: |
+          ahead=$(git rev-list --count origin/main..HEAD)
+          base=$(git merge-base origin/main HEAD)
+          [ "$base" = "$(git rev-parse origin/main)" ] || { echo "rebase onto main first"; exit 1; }
+          [ "$ahead" = 1 ] || { echo "squash to one commit (found $ahead)"; exit 1; }
+
+  test:
+    needs: one-commit
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [x86_64-linux, aarch64-linux]
+    runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Run checks and agent-browser smoke
+        run: |
+          bash scripts/ci/sample.sh "$RUNNER_TEMP/sample.log"
+          node scripts/ci/test.ts branch "${{ matrix.system }}" "$RUNNER_TEMP/out" --agent-browser
+
+  variants:
+    needs: one-commit
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [x86_64-linux, aarch64-linux]
+    runs-on: ${{ matrix.system == 'aarch64-linux' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Run optional browser variants
+        run: |
+          node scripts/ci/variants.ts branch "${{ matrix.system }}" "$RUNNER_TEMP/variants.json" --parent=HEAD~1
+
+  tested:
+    needs: [test, variants]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          nix: "false"
+      - name: Post tested status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --input-type=module -e '
+            import { client } from "./scripts/ci/gh.ts";
+            await client(false).commitStatus(process.env.SHA, "tested", "success", "Tested on x86_64-linux and aarch64-linux", process.env.RUN_URL);
+          '

@@ -1,0 +1,6 @@
+# GitHub's Ubuntu 26.04 runners, which actionlint doesn't list yet.
+# Remove once a release knows them.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm
