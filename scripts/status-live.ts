@@ -13,8 +13,10 @@ export interface PinState {
   state: StateName;
   /** The version being tested, held or found. */
   version?: string;
-  /** Held: why; found: what it waits for; in a few plain words. */
+  /** Held only: why, in a few plain words. */
   reason?: string;
+  /** Found only: what the version is waiting for, in a few plain words. */
+  wait?: string;
   /** When the watcher first saw the version (the run's creation, when testing). */
   since?: string;
   /** The run (testing), the issue (held) or upstream's release notes (found). */
@@ -80,7 +82,7 @@ export function liveView(pins: Pin[], health: Health | null, runs: Run[], issues
       const link = notesFor(pin, seen.version);
       states[pin.name] = hold ? { state: "held", version: seen.version, reason: WORDS[hold.kind], since: seen.firstSeen, link: issueUrl(hold.number) }
         : run ? { state: "testing", version: seen.version, since: run.created, link: `https://github.com/${repo}/actions/runs/${run.id}` }
-        : { state: "found", version: seen.version, reason: runs.length ? "queued for the next run" : "waiting for the next run", since: seen.firstSeen, ...(link ? { link } : {}) };
+        : { state: "found", version: seen.version, wait: runs.length ? "queued for the next run" : "waiting for the next run", since: seen.firstSeen, ...(link ? { link } : {}) };
     }
   }
   return { checked: health.checked, states, variants };

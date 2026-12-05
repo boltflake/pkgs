@@ -3,17 +3,20 @@
 // HTML (scripts/status-page.ts).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { issuesOf, runsOf } from "../scripts/ci/status-reads.ts";
+import { unfreeNames } from "../scripts/ci/cache.ts";
 import { stateMarkerOf } from "../scripts/ci/issues.ts";
-import type { Pin } from "../scripts/lib/util.ts";
+import { issuesOf, runsOf } from "../scripts/ci/status-reads.ts";
+import { UNFREE } from "../scripts/lib/packages.ts";
+import { ROOT, type Pin } from "../scripts/lib/util.ts";
 import { readHealth } from "../scripts/lib/watcher-health.ts";
 import { liveView } from "../scripts/status-live.ts";
-import { badge, duration, page } from "../scripts/status-page.ts";
-import { build, cacheOf, decide, identity, publishedAt, rowOf, timing, type Policy } from "../scripts/status.ts";
+import { duration, html, median, minifyCss, minifyJs, pageOrder, roughly, SCRIPT, SCRIPT_HASH, SOURCE, STYLE, utc } from "../scripts/status-page.ts";
+import { badge, buildSite, cacheOf, dataId, decide, identity, medianDelivery, rowOf, stays, timing, type Policy, type Stay } from "../scripts/status.ts";
 
 // Fixed synthetic pins so tests never break when versions/*.json advances.
 const FIXTURE_PINS: Record<string, Pin & Record<string, any>> = {
@@ -74,26 +77,47 @@ const policy: Policy = { allowlist: ["boat", "agent-browser"], unfree: ["coderab
 const now = new Date(Date.UTC(2026, 11, 3, 12, 0));
 const ago = (min: number) => new Date(now.getTime() - min * 60_000).toISOString();
 const health = (entries: Record<string, [string, number]>, sources: Record<string, unknown> = {}) => readHealth({
-  state: { written: ago(1), sources, dispatch: { pending: false },
-    entries: Object.fromEntries(Object.entries(entries).map(([k, [version, min]]) => [k, { version, firstSeen: ago(min) }])) },
+  state: {
+    written: ago(1), sources, dispatch: { pending: false },
+    entries: Object.fromEntries(Object.entries(entries).map(([k, [version, min]]) => [k, { version, firstSeen: ago(min) }])),
+  },
 }, now);
 
+const stayFor = (p: Pin, at: string, counted: Stay["counted"] = true): Stay => ({
+  name: p.name,
+  identity: identity(p),
+  pin: p,
+  first: p,
+  published: { at, commit: "c".repeat(40) },
+  ...timing(p.released, { at }),
+  counted,
+});
+
 describe("status page data", () => {
+  it("keeps scripts/lib/packages.ts UNFREE in sync with pkgs/unfree.nix", () => {
+    const nixUnfree = unfreeNames(readFileSync(join(ROOT, "pkgs", "unfree.nix"), "utf8")).sort();
+    assert.deepEqual([...UNFREE].sort(), nixUnfree);
+  });
+
   it("says each package's license and cache, and never offers coderabbit from a cache", () => {
-    const rows = NAMES.map((n) => rowOf(pin(n), { at: "2026-12-01T00:00:00.000Z", commit: "c".repeat(40), added: false }, policy));
+    const rows = NAMES.map((n) => {
+      const p = pin(n);
+      return rowOf(p, stayFor(p, "2026-12-01T00:00:00.000Z", true), [], policy);
+    });
     const by = Object.fromEntries(rows.map((r) => [r.name, r]));
-    assert.deepEqual([by.boat.license, by.boat.cache, by.boat.gap], ["free", "binary cache not enabled yet", 146139]);
-    assert.equal(rowOf(pin("boat"), { at: "2026-12-01T00:00:00.000Z", commit: "c".repeat(40), added: true }, policy).gap, null, "a pin's first commit is no delivery");
+    assert.deepEqual([by.boat.license, by.boat.cache, by.boat.gap, by.boat.counted], ["free", "binary cache not enabled yet", 146139, true]);
+    assert.equal(rowOf(pin("boat"), stayFor(pin("boat"), "2026-12-01T00:00:00.000Z", "added"), [], policy).counted, "added");
     assert.equal(by["browser-unstable"].license, null);
     assert.deepEqual([by.coderabbit.license, by.coderabbit.cache], ["unfree", "never in a binary cache: downloaded from the vendor"]);
-    assert.equal(rowOf(pin("boat"), null, { ...policy, cache: "boltflake-pkgs.cachix.org" }).cache, "cached at boltflake-pkgs.cachix.org");
+    assert.equal(rowOf(pin("boat"), null, [], { ...policy, cache: "boltflake-pkgs.cachix.org" }).cache, "cached at boltflake-pkgs.cachix.org");
     // Unfree wins over a mistaken allowlist entry.
-    assert.match(rowOf(pin("coderabbit"), null, { ...policy, allowlist: ["coderabbit"], cache: "x.cachix.org" }).cache, /^never/);
+    assert.match(rowOf(pin("coderabbit"), null, [], { ...policy, allowlist: ["coderabbit"], cache: "x.cachix.org" }).cache, /^never/);
     const browsers = by["browser-unstable"].browsers!;
     assert.deepEqual(browsers.map((b) => b.name), ["ungoogled-chromium", "chromium", "google-chrome"]);
     assert.match(browsers[2].cache, /unfree, never cached/);
-    assert.equal(by["browser-unstable"].version, "nixos-unstable");
+    assert.equal(by["browser-unstable"].channel, "nixos-unstable");
     assert.equal(by.boat.notes, "https://github.com/ariana-dot-dev/agent-server/releases/tag/boat-cli-v1.0.112");
+    assert.deepEqual(pageOrder(rows), ["agent-browser", "browser-unstable", "browser-stable", "boat", "coderabbit"]);
   });
 
   it("reads the cache's address from lib/cache.nix only when a key is set", () => {
@@ -101,61 +125,97 @@ describe("status page data", () => {
     assert.equal(cacheOf('rec {\n  name = "boltflake-pkgs";\n  publicKey = "boltflake-pkgs.cachix.org-1:abc=";\n}'), "boltflake-pkgs.cachix.org");
   });
 
-  it("measures the release-to-main gap, and leaves an impossible one unknown", () => {
+  it("measures the release-to-main gap, formatting durations and medians", () => {
     const released = { at: "2026-11-29T07:24:21.000Z", kind: "published" as const };
     assert.deepEqual(timing(released, { at: "2026-11-29T08:00:21.000Z" }), { released, gap: 2160 });
     assert.deepEqual(timing(released, { at: "2026-11-29T07:00:00.000Z" }), { released: null, gap: null });
     assert.deepEqual(timing(undefined, { at: "2026-11-29T08:00:00.000Z" }), { released: null, gap: null });
-    assert.deepEqual([duration(2160), duration(3 * 3600 + 5 * 60), duration(52 * 3600)], ["36 min", "3 h 5 min", "2 d 4 h"]);
+    assert.deepEqual([duration(45), duration(2160), duration(3 * 3600 + 5 * 60), duration(52 * 3600)], ["45 s", "36 min", "3 h 5 min", "2 d 4 h"]);
+    assert.deepEqual([roughly(120), roughly(7200), roughly(52 * 3600)], ["2 min", "2 h", "2 d"]);
+    assert.equal(median([10, 30, 20]), 20);
+    assert.equal(median([10, 20, 30, 40]), 25);
+    assert.equal(utc("2026-11-12T10:17:00.000Z"), "12 Nov 2026, 10:17 UTC");
   });
 
-  it("dates a version from the first commit of its present stay on main", () => {
+  it("walks first-parent history into stays, deliveries, and 30-day median", () => {
     const dir = mkdtempSync(join(tmpdir(), "status-"));
     const g = (args: string[], date?: string) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", ...args],
       { encoding: "utf8", env: { ...process.env, ...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}) } }).trim();
     try {
       g(["init", "-q", "-b", "main"]);
       mkdirSync(join(dir, "versions"));
-      const commit = (file: string, value: unknown, day: number) => {
+      const commit = (file: string, value: unknown, iso: string) => {
         writeFileSync(join(dir, "versions", file), JSON.stringify(value));
         g(["add", "."]);
-        g(["commit", "-q", "-m", "x"], `2026-12-0${day}T00:00:00Z`);
+        g(["commit", "-q", "-m", "x"], iso);
         return g(["rev-parse", "HEAD"]);
       };
       const browsers = (rev: string, chromium: string) => ({ name: "browser-unstable", version: rev, channel: "nixos-unstable", rev, chromium, assets: {} });
-      commit("boat.json", { name: "boat", version: "1.0.111", assets: {} }, 1);
-      const second = commit("boat.json", { name: "boat", version: "1.0.112", assets: {} }, 2);
-      commit("boat.json", { name: "boat", version: "1.0.112", assets: {}, tag: "a detail" }, 3);
-      const first = commit("browser-unstable.json", browsers("a".repeat(40), "158.0"), 4);
-      commit("browser-unstable.json", browsers("b".repeat(40), "158.0"), 5);
+      const relBoat = (v: string, releasedAt: string) => ({ name: "boat", version: v, released: { at: releasedAt, kind: "published" }, assets: {} });
+
+      commit("boat.json", relBoat("1.0.1", "2026-12-01T00:00:00Z"), "2026-12-01T00:05:00Z");
+      const second = commit("boat.json", relBoat("1.0.2", "2026-12-02T00:00:00Z"), "2026-12-02T00:10:00Z");
+      commit("boat.json", { ...relBoat("1.0.2", "2026-12-02T00:00:00Z"), tag: "a detail" }, "2026-12-02T01:00:00Z");
+      commit("boat.json", relBoat("1.0.3", "2026-12-03T00:00:00Z"), "2026-12-03T00:15:00Z");
+      commit("boat.json", relBoat("1.0.4", "2026-12-04T00:00:00Z"), "2026-12-04T00:20:00Z");
+      commit("boat.json", relBoat("1.0.5", "2026-12-05T00:00:00Z"), "2026-12-05T00:25:00Z");
+      commit("boat.json", relBoat("1.0.6", "2026-12-06T00:00:00Z"), "2026-12-06T00:30:00Z");
+      // A rollback by >1 patch (never previously pinned) is "older", not a delivery.
+      commit("boat.json", relBoat("1.0.0", "2026-12-06T00:35:00Z"), "2026-12-06T00:40:00Z");
+      // Returning to an earlier pinned version is "returned".
+      commit("boat.json", relBoat("1.0.2", "2026-12-06T00:45:00Z"), "2026-12-06T00:50:00Z");
+      // Deleting and re-adding a package is "re-added".
+      rmSync(join(dir, "versions", "boat.json"));
+      g(["add", "-A"]);
+      g(["commit", "-q", "-m", "remove"], "2026-12-06T00:52:00Z");
+      commit("boat.json", relBoat("1.0.7", "2026-12-06T00:53:00Z"), "2026-12-06T00:55:00Z");
+      const firstBrowser = commit("browser-unstable.json", browsers("a".repeat(40), "158.0"), "2026-12-06T01:00:00Z");
+      commit("browser-unstable.json", browsers("b".repeat(40), "158.0"), "2026-12-06T02:00:00Z");
+
       const run = <T>(fn: () => T): T => {
         const cwd = process.cwd();
         process.chdir(dir);
         try { return fn(); } finally { process.chdir(cwd); }
       };
-      assert.deepEqual(run(() => publishedAt("HEAD", "boat", "1.0.112")), { at: "2026-12-02T00:00:00.000Z", commit: second, added: false });
-      // A browser pin's weekly move with the same browsers is the same stay.
-      assert.deepEqual(run(() => publishedAt("HEAD", "browser-unstable", identity(browsers("b".repeat(40), "158.0") as any))), { at: "2026-12-04T00:00:00.000Z", commit: first, added: true });
-      assert.equal(run(() => publishedAt("HEAD", "coderabbit", "0.9.7")), null);
+      const all = run(() => stays("HEAD"));
+      const boatStays = all.get("boat")!;
+      assert.equal(boatStays.length, 9);
+      assert.deepEqual(boatStays.map((s) => s.counted), ["added", true, true, true, true, true, "older", "returned", "re-added"]);
+      assert.equal(boatStays[1].published.commit, second);
+      assert.equal(boatStays[1].gap, 600);
+      // A browser pin's weekly move with the same browsers is one stay.
+      const browserStays = all.get("browser-unstable")!;
+      assert.equal(browserStays.length, 1);
+      assert.equal(browserStays[0].published.commit, firstBrowser);
+      // Still only the 5 counted deliveries: 600, 900, 1200, 1500, 1800 -> median 1200 s.
+      const fig = medianDelivery(all);
+      assert.equal(fig?.count, 5);
+      assert.equal(fig?.median, 1200);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("builds the same site from the same data, and deploys only what changed", () => {
-    const rows = NAMES.map((n) => rowOf(pin(n), null, policy));
-    const live = liveView(NAMES.map(pin), health({ boat: ["1.0.112", 5] }), [], [], "boltflake/pkgs");
-    const built = build(rows, live);
-    assert.deepEqual(build(rows, live), built);
-    assert.deepEqual(Object.keys(built.files).sort(), ["badges/agent-browser.svg", "badges/boat.svg", "badges/coderabbit.svg", "index.html", "status.json"]);
+  it("builds the same site from the same data, keeps dataId stable across checked moves, and decides deploys", () => {
+    const rows = NAMES.map((n) => rowOf(pin(n), stayFor(pin(n), "2026-12-01T00:00:00.000Z", true), [], policy));
+    const live1 = liveView(NAMES.map(pin), health({ boat: ["1.0.112", 5] }), [], [], "boltflake/pkgs")!;
+    const live2 = { ...live1, checked: "2026-12-03T12:15:00.000Z" };
+    assert.equal(dataId({ packages: rows, live: live1, delivery: null }), dataId({ packages: rows, live: live2, delivery: null }));
+    const built = buildSite(rows, live1);
+    assert.deepEqual(buildSite(rows, live1), built);
+    assert.deepEqual(Object.keys(built.files).sort(), [
+      "badges/agent-browser.json", "badges/boat.json", "badges/browser-stable.json",
+      "badges/browser-unstable.json", "badges/coderabbit.json", "index.html", "live.json", "status.json",
+    ]);
     assert.deepEqual(JSON.parse(built.files["status.json"]), built.status);
+    assert.deepEqual(JSON.parse(built.files["live.json"]), { id: built.status.id, checked: live1.checked });
+    assert.deepEqual(JSON.parse(built.files["badges/boat.json"]), badge(rows.find((r) => r.name === "boat")!));
     assert.deepEqual(decide(built.status, null, false), { deploy: true, fail: false });
     assert.deepEqual(decide(built.status, built.status, false), { deploy: false, fail: false });
-    const plain = build(rows, null);
-    assert.equal(plain.status.releaseDigest, built.status.releaseDigest);
+    const plain = buildSite(rows, null);
     assert.deepEqual(decide(plain.status, built.status, false), { deploy: true, fail: false }, "before the watcher exists the plain view is the site");
     assert.deepEqual(decide(plain.status, built.status, true), { deploy: false, fail: true }, "an outage doesn't flip the site to the plain view");
-    const moved = build([rowOf({ ...pin("boat"), version: "1.0.113" }, null, policy), ...rows.slice(1)], null);
+    const moved = buildSite([rowOf({ ...pin("boat"), version: "1.0.113" }, null, [], policy), ...rows.slice(1)], null);
     assert.deepEqual(decide(moved.status, built.status, true), { deploy: true, fail: false }, "a new pin deploys even during one");
   });
 });
@@ -176,9 +236,11 @@ describe("status page live view", () => {
     assert.deepEqual(state(health({ boat: ["1.0.113", 5] }, { boat: { error: { kind: "http", message: "x", since: ago(1) } } })).boat, { state: "not-checked" },
       "a failing source's entry may be old");
     const seen = health({ boat: ["1.0.113", 5] });
-    assert.deepEqual(state(seen).boat, { state: "found", version: "1.0.113", reason: "waiting for the next run", since: ago(5),
-      link: "https://github.com/ariana-dot-dev/agent-server/releases/tag/boat-cli-v1.0.113" });
-    assert.equal(state(seen, [{ id: 7, created: ago(30), status: "in_progress" }]).boat.reason, "queued for the next run");
+    assert.deepEqual(state(seen).boat, {
+      state: "found", version: "1.0.113", wait: "waiting for the next run", since: ago(5),
+      link: "https://github.com/ariana-dot-dev/agent-server/releases/tag/boat-cli-v1.0.113",
+    });
+    assert.equal(state(seen, [{ id: 7, created: ago(30), status: "in_progress" }]).boat.wait, "queued for the next run");
     assert.deepEqual(state(seen, [{ id: 8, created: ago(4), status: "in_progress" }]).boat,
       { state: "testing", version: "1.0.113", since: ago(4), link: "https://github.com/boltflake/pkgs/actions/runs/8" });
     const held = state(seen, [{ id: 8, created: ago(4), status: "in_progress" }], [open(3, "test-failed", "boat", "1.0.113"), open(4, "test-failed", "coderabbit", "0.9.8")]);
@@ -198,9 +260,11 @@ describe("status page live view", () => {
 
   it("keeps only validated runs and issues from GitHub's replies", () => {
     const run = (o: object) => ({ id: 1, status: "in_progress", created_at: "2026-12-03T11:00:00Z", head_branch: "main", display_title: "update", ...o });
-    assert.deepEqual(runsOf({ workflow_runs: [run({}), run({ id: 2, status: "completed" }), run({ id: 3, display_title: "update (dry run)" }),
-      run({ id: 4, head_branch: "x" }), run({ id: "5" }), run({ id: 6, status: "queued", created_at: "2026-12-03T11:30:00Z" }), run({ id: 7, created_at: "soon" })] }),
-      [{ id: 6, created: "2026-12-03T11:30:00.000Z", status: "queued" }, { id: 1, created: "2026-12-03T11:00:00.000Z", status: "in_progress" }]);
+    assert.deepEqual(runsOf({
+      workflow_runs: [run({}), run({ id: 2, status: "completed" }), run({ id: 3, display_title: "update (dry run)" }),
+        run({ id: 4, head_branch: "x" }), run({ id: "5" }), run({ id: 6, status: "queued", created_at: "2026-12-03T11:30:00Z" }), run({ id: 7, created_at: "soon" })],
+    }),
+    [{ id: 6, created: "2026-12-03T11:30:00.000Z", status: "queued" }, { id: 1, created: "2026-12-03T11:00:00.000Z", status: "in_progress" }]);
     assert.deepEqual(runsOf("no"), []);
     const body = (s: object) => `x\n${stateMarkerOf(s as any)}\n`;
     assert.deepEqual(issuesOf([
@@ -218,35 +282,60 @@ describe("status page live view", () => {
 });
 
 describe("status page HTML", () => {
-  it("escapes every value and links the state to its run or issue", () => {
-    const row = { name: "boat <b>", version: '1.0 "x"', notes: "https://example.org/?a=1&b=2", released: { at: "2026-11-29T07:24:21.000Z", kind: "published" as const },
-      published: { at: "2026-11-29T08:00:21.000Z", commit: "c".repeat(40), added: false }, gap: 2160, license: "free" as const, cache: "cached at <cache>" };
-    const live = { checked: "2026-12-03T11:59:00.000Z", variants: {},
-      states: { "boat <b>": { state: "testing" as const, version: "1.1&", link: "https://example.org/run/1" } } };
-    const html = page([row], live, "boltflake/pkgs");
-    assert.match(html, /<h2><a href="https:\/\/example\.org\/\?a=1&amp;b=2">boat &lt;b&gt;<\/a><\/h2>/);
-    assert.match(html, /1\.0 &quot;x&quot; · <span class="state testing"><a href="https:\/\/example\.org\/run\/1">testing 1\.1&amp;<\/a>/);
-    assert.match(html, /released <time datetime="2026-11-29T07:24:21\.000Z">2026-11-29 07:24 UTC<\/time>.*packaged 36 min after the release/);
-    assert.match(html, /Free · cached at &lt;cache&gt;/);
-    assert.match(html, /Upstream last checked <time datetime="2026-12-03T11:59:00\.000Z">/);
-    assert.doesNotMatch(html, /<script|<b>|<cache>/);
-    assert.equal(html, page([row], live, "boltflake/pkgs"));
-    assert.match(page([row], null, "boltflake/pkgs"), /No live reading of upstream/);
+  it("escapes every value, renders t3code-nix chrome, and pins CSP script hash", () => {
+    const row = {
+      name: "boat <b>",
+      version: '1.0 "x"',
+      notes: "https://example.org/?a=1&b=2",
+      released: { at: "2026-11-29T07:24:21.000Z", kind: "published" as const },
+      published: { at: "2026-11-29T08:00:21.000Z", commit: "c".repeat(40) },
+      gap: 2160,
+      counted: true as const,
+      history: [{ version: '1.0 "x"', shown: '1.0 "x"', published: { at: "2026-11-29T08:00:21.000Z", commit: "c".repeat(40) }, released: { at: "2026-11-29T07:24:21.000Z", kind: "published" as const }, gap: 2160 }],
+      license: "free" as const,
+      cache: "cached at <cache>",
+    };
+    const live = {
+      checked: "2026-12-03T11:59:00.000Z",
+      variants: {},
+      states: { "boat <b>": { state: "testing" as const, version: "1.1&", since: "2026-12-03T11:50:00.000Z", link: "https://example.org/run/1" } },
+    };
+    const out = html([row], "boltflake/pkgs", live, "abc123", { median: 2160, count: 5, since: "2026-11-03T00:00:00.000Z", until: "2026-12-03T00:00:00.000Z" });
+    assert.match(out, /<h3 class="pkg-name">boat &lt;b&gt;<\/h3>/);
+    assert.match(out, /href="https:\/\/example\.org\/\?a=1&amp;b=2"/);
+    assert.match(out, /Testing 1\.<wbr>1&amp;/);
+    assert.match(out, /cached at &lt;cache&gt;/);
+    assert.match(out, /Median delivery, last 30 days/);
+    assert.match(out, /Checked against upstream/);
+    assert.match(out, new RegExp(`script-src '${SCRIPT_HASH.replace(/[+/=]/g, "\\$&")}'`));
+    assert.doesNotMatch(out, /<b>|<cache>/);
+    assert.equal(out, html([row], "boltflake/pkgs", live, "abc123", { median: 2160, count: 5, since: "2026-11-03T00:00:00.000Z", until: "2026-12-03T00:00:00.000Z" }));
+    assert.match(html([row], "boltflake/pkgs", null), /Upstream status isn't available/);
   });
 
-  it("lists a browser pin's browsers with what is unavailable or failing", () => {
+  it("lists a browser pin's browsers with default, unfree, unavailable and failing notes", () => {
     const p = pin("browser-stable") as any;
-    const row = rowOf({ ...p, browsers: { ...p.browsers, chromium: { ...p.browsers.chromium, unavailable: { "aarch64-linux": "not cached" } } } }, null, policy);
+    const row = rowOf({ ...p, browsers: { ...p.browsers, chromium: { ...p.browsers.chromium, unavailable: { "aarch64-linux": "not cached" } } } }, null, [], policy);
     const live = { checked: "2026-12-03T11:59:00.000Z", states: {}, variants: { "browser-stable": [{ browser: "google-chrome", system: "x86_64-linux", link: "https://example.org/issues/6" }] } };
-    const html = page([row], live, "boltflake/pkgs");
-    assert.match(html, /<li>ungoogled-chromium 158\.0\.8127\.88 · from cache\.nixos\.org<\/li>/);
-    assert.match(html, /<li>chromium 158\.0\.8127\.88 · from cache\.nixos\.org · unavailable on aarch64-linux<\/li>/);
-    assert.match(html, /<li>google-chrome [0-9.]+ · unfree, never cached: downloaded from Google · <a href="https:\/\/example\.org\/issues\/6">failing on x86_64-linux<\/a><\/li>/);
+    const out = html([row], "boltflake/pkgs", live);
+    assert.match(out, /<code class="kid-name">ungoogled-chromium<\/code>.*158\.<wbr>0\.<wbr>8127\.<wbr>88.*default/);
+    assert.match(out, /<code class="kid-name">chromium<\/code>.*not available on aarch64/);
+    assert.match(out, /<code class="kid-name">google-chrome<\/code>.*unfree, never cached.*<a class="hit" href="https:\/\/example\.org\/issues\/6">failing on x86_64<\/a>/);
   });
 
-  it("draws a badge wide enough for its text", () => {
-    const svg = badge("agent-browser", "0.45.0");
-    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="20" role="img" aria-label="agent-browser: 0\.45\.0">/);
-    assert.ok(Number(/width="(\d+)"/.exec(svg)![1]) > Number(/width="(\d+)"/.exec(badge("boat", "1"))![1]));
+  it("keeps STYLE and SOURCE safe for minifyCss, minifyJs, and CSP hash", () => {
+    assert.ok(minifyCss(STYLE).length < STYLE.length);
+    // Quoted strings in STYLE must only be font names or empty content, never CSS tokens or comments.
+    for (const m of STYLE.matchAll(/"([^"]*)"/g)) {
+      assert.equal(/[/*{};,>:]/.test(m[1]), false, `unexpected CSS token in quoted string: ${m[0]}`);
+    }
+    assert.equal(SCRIPT_HASH, `sha256-${createHash("sha256").update(SCRIPT).digest("base64")}`);
+    assert.equal(SCRIPT.toLowerCase().includes("</script"), false);
+    // SOURCE must have no "//" inside string literals (minifyJs strips comment lines only).
+    for (const line of SOURCE.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("//")) assert.equal(trimmed.includes("//"), false, `unexpected // in code line: ${trimmed}`);
+    }
+    assert.equal(minifyJs("// comment\nconst a = 1;\n\nconst b = 2;\n"), "const a = 1;\nconst b = 2;");
   });
 });
