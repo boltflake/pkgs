@@ -4,12 +4,11 @@
 # Stripping shrinks that segment and silently turns the binary into plain
 # Bun (exit 0, printing Bun's version), so `dontStrip = true` is mandatory.
 #
-# Usage telemetry is left on by default, matching upstream. To turn it off:
+# Usage telemetry is disabled by default by setting CR_CLI_TELEMETRY_DISABLED=1
+# when unset, empty, or only whitespace (any explicit user value still wins).
+# To opt in:
 #
-#   coderabbit.override { telemetry = false; }
-#
-# which sets CR_CLI_TELEMETRY_DISABLED=1 when unset, empty, or only
-# whitespace; any explicit user value still wins.
+#   coderabbit.override { telemetry = true; }
 {
   lib,
   stdenv,
@@ -21,7 +20,7 @@
   installShellFiles,
   unzip,
   git,
-  telemetry ? true,
+  telemetry ? false,
 }:
 let
   pin = versions.load "coderabbit";

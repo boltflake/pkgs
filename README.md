@@ -42,10 +42,7 @@ Running a package directly from this flake's own outputs opts in to that package
           programs.boltflake-pkgs = {
             boat.enable = true;
             agent-browser.enable = true;
-            coderabbit = {
-              enable = true;
-              telemetry.enable = false;
-            };
+            coderabbit.enable = true; # unfree; telemetry is off by default
           };
         }
       ];
@@ -69,10 +66,7 @@ nix flake init -t github:boltflake/pkgs
   programs.boltflake-pkgs = {
     boat.enable = true;
     agent-browser.enable = true;
-    coderabbit = {
-      enable = true;
-      telemetry.enable = false;
-    };
+    coderabbit.enable = true; # unfree; telemetry is off by default
   };
 }
 ```
@@ -134,17 +128,17 @@ boltflake-pkgs.packages.${system}.agent-browser.override { browser = pkgs.chromi
 - Installs both `coderabbit` and its `cr` alias, along with bash, zsh, and fish completions and `git` on `PATH`.
 - **Unfree license:** CodeRabbit CLI is proprietary (`lib.licenses.unfree`). It is never uploaded to any public binary cache; Nix fetches the release archive directly from `cli.coderabbit.ai` and verifies its pinned SHA-256 hash.
 - **Auto-update disabled:** The wrapper sets `CODERABBIT_CLI_DISABLE_AUTO_UPDATE=true` and refuses `coderabbit update`.
-- **Usage telemetry:** Upstream enables telemetry by default. To opt out declaratively (sets `CR_CLI_TELEMETRY_DISABLED=1` unless already set in your environment):
+- **Usage telemetry disabled by default:** The wrapper sets `CR_CLI_TELEMETRY_DISABLED=1` unless already set in your environment. To opt in:
 
 ```nix
 # In the NixOS or Home Manager module:
 programs.boltflake-pkgs.coderabbit = {
   enable = true;
-  telemetry.enable = false;
+  telemetry.enable = true;
 };
 
 # Or via .override:
-boltflake-pkgs.packages.${system}.coderabbit.override { telemetry = false; }
+boltflake-pkgs.packages.${system}.coderabbit.override { telemetry = true; }
 ```
 
 ## Updates

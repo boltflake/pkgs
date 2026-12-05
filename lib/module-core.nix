@@ -31,8 +31,8 @@ let
   crCfg = cfg.coderabbit;
   crCanTelemetry = crCfg.package ? override && crCfg.package ? passthru.telemetry;
   coderabbit =
-    if !crCfg.telemetry.enable && crCanTelemetry then
-      crCfg.package.override { telemetry = false; }
+    if crCanTelemetry && crCfg.package.passthru.telemetry != crCfg.telemetry.enable then
+      crCfg.package.override { telemetry = crCfg.telemetry.enable; }
     else
       crCfg.package;
 in
@@ -95,14 +95,14 @@ in
       };
       telemetry.enable = mkOption {
         type = types.bool;
-        default = true;
-        example = false;
+        default = false;
+        example = true;
         description = ''
-          Whether CodeRabbit CLI sends usage data. `false` starts `coderabbit`
-          (and `cr`) with `CR_CLI_TELEMETRY_DISABLED=1` unless the environment
-          already sets it to a non-empty value; `true` keeps the package's own
-          setting (on, unless overridden with `telemetry = false`). Applies as
-          an override of `coderabbit.package`.
+          Whether CodeRabbit CLI sends usage data. `false` (default) starts
+          `coderabbit` (and `cr`) with `CR_CLI_TELEMETRY_DISABLED=1` unless the
+          environment already sets it to a non-empty value; `true` leaves
+          `CR_CLI_TELEMETRY_DISABLED` untouched. Applies as an override of
+          `coderabbit.package`.
         '';
       };
     };
@@ -126,7 +126,7 @@ in
       assertion = !(crCfg.enable && !crCfg.telemetry.enable && !crCanTelemetry);
       message = "programs.boltflake-pkgs: coderabbit.telemetry.enable = false needs boltflake/pkgs' coderabbit package (its packages or its overlay's), not ${
         crCfg.package.name or "this package"
-      }; or set CR_CLI_TELEMETRY_DISABLED=1 in your environment yourself.";
+      }; set telemetry.enable = true and configure CR_CLI_TELEMETRY_DISABLED in your environment yourself.";
     }
   ];
 }

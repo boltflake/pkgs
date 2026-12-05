@@ -119,29 +119,30 @@ let
       browser = "chromium";
     };
   } { };
+  crTelOn = evaluate {
+    coderabbit = {
+      enable = true;
+      telemetry.enable = true;
+    };
+  } { };
   crTelOff = evaluate {
     coderabbit = {
       enable = true;
+      package = ours.coderabbit.override { telemetry = true; };
       telemetry.enable = false;
-    };
-  } { };
-  crTelKept = evaluate {
-    coderabbit = {
-      enable = true;
-      package = ours.coderabbit.override { telemetry = false; };
     };
   } { };
   crForeignOk = evaluate {
     coderabbit = {
       enable = true;
       package = foreignCr;
+      telemetry.enable = true;
     };
   } { };
   crForeignBad = evaluate {
     coderabbit = {
       enable = true;
       package = foreignCr;
-      telemetry.enable = false;
     };
   } { };
   hmAll = standalone {
@@ -150,10 +151,7 @@ let
       enable = true;
       browser = fakeBrowser;
     };
-    coderabbit = {
-      enable = true;
-      telemetry.enable = false;
-    };
+    coderabbit.enable = true;
   };
   hmCrForeignBad =
     (withHM {
@@ -161,7 +159,6 @@ let
         coderabbit = {
           enable = true;
           package = foreignCr;
-          telemetry.enable = false;
         };
       };
     }).home-manager.users.alice;
@@ -195,7 +192,7 @@ in
     (hasSys ours.boat all)
     (hasSys ours.agent-browser all)
     (hasSys ours.coderabbit all)
-    ((firstOf "coderabbit" all).passthru.telemetry == true)
+    ((firstOf "coderabbit" all).passthru.telemetry == false)
     (failures all == [ ])
     # With publicKey == null, no binary cache substituter is added.
     (!(builtins.elem (import ./cache.nix).url all.nix.settings.substituters))
@@ -219,12 +216,12 @@ in
     (failures abForeignOk == [ ])
     # Foreign agent-browser with browser/browserChannel fails assertion.
     (hasError "boltflake/pkgs' agent-browser" abForeignBad)
-    # CodeRabbit telemetry.enable = false overrides package; pre-overridden package keeps its setting.
+    # CodeRabbit telemetry defaults to false; telemetry.enable = true opts in, false overrides pre-enabled packages.
+    ((firstOf "coderabbit" crTelOn).passthru.telemetry == true)
+    (failures crTelOn == [ ])
     ((firstOf "coderabbit" crTelOff).passthru.telemetry == false)
     (failures crTelOff == [ ])
-    ((firstOf "coderabbit" crTelKept).passthru.telemetry == false)
-    (failures crTelKept == [ ])
-    # Foreign coderabbit is accepted at default telemetry.enable = true, rejected when false.
+    # Foreign coderabbit is rejected at default telemetry.enable = false, accepted when true.
     (hasSys foreignCr crForeignOk)
     (failures crForeignOk == [ ])
     (hasError "coderabbit.telemetry.enable = false needs boltflake/pkgs' coderabbit" crForeignBad)

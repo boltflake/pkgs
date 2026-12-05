@@ -101,13 +101,13 @@ in
     touch $out
   '';
 
-  # CodeRabbit's telemetry override: default leaves CR_CLI_TELEMETRY_DISABLED
-  # untouched; telemetry = false sets it to 1 when unset, empty, or only
-  # whitespace, while preserving any explicit user value.
+  # CodeRabbit's telemetry override: default (telemetry = false) sets
+  # CR_CLI_TELEMETRY_DISABLED=1 when unset, empty, or only whitespace while
+  # preserving any explicit user value; telemetry = true leaves it untouched.
   coderabbit-telemetry =
     let
-      on = packages.coderabbit;
-      off = packages.coderabbit.override { telemetry = false; };
+      off = packages.coderabbit;
+      on = packages.coderabbit.override { telemetry = true; };
       envOf = pkg: name: ''
         sed 's|^exec ".*/libexec/coderabbit/coderabbit"|exec ${pkgs.coreutils}/bin/env|' ${pkg}/bin/coderabbit > ./${name}
         chmod +x ./${name}
@@ -115,8 +115,8 @@ in
     in
     conditions "coderabbit-telemetry"
       {
-        "default coderabbit leaves telemetry on" = on.passthru.telemetry == true;
-        "telemetry = false sets passthru.telemetry to false" = off.passthru.telemetry == false;
+        "default coderabbit disables telemetry" = off.passthru.telemetry == false;
+        "telemetry = true sets passthru.telemetry to true" = on.passthru.telemetry == true;
         "non-boolean telemetry fails evaluation" =
           fails
             (packages.coderabbit.override { telemetry = "no"; }).drvPath;
@@ -125,15 +125,15 @@ in
         ${envOf on "w-on"}
         ${envOf off "w-off"}
         ! env -i ./w-on | grep -q '^CR_CLI_TELEMETRY_DISABLED=' \
-          || { echo "default wrapper set CR_CLI_TELEMETRY_DISABLED"; exit 1; }
+          || { echo "telemetry=true wrapper set CR_CLI_TELEMETRY_DISABLED"; exit 1; }
         env -i ./w-off | grep -qxF 'CR_CLI_TELEMETRY_DISABLED=1' \
-          || { echo "telemetry=false wrapper did not set CR_CLI_TELEMETRY_DISABLED=1 when unset"; exit 1; }
+          || { echo "default wrapper did not set CR_CLI_TELEMETRY_DISABLED=1 when unset"; exit 1; }
         env -i CR_CLI_TELEMETRY_DISABLED="" ./w-off | grep -qxF 'CR_CLI_TELEMETRY_DISABLED=1' \
-          || { echo "telemetry=false wrapper did not set CR_CLI_TELEMETRY_DISABLED=1 when empty"; exit 1; }
+          || { echo "default wrapper did not set CR_CLI_TELEMETRY_DISABLED=1 when empty"; exit 1; }
         env -i CR_CLI_TELEMETRY_DISABLED="   " ./w-off | grep -qxF 'CR_CLI_TELEMETRY_DISABLED=1' \
-          || { echo "telemetry=false wrapper did not set CR_CLI_TELEMETRY_DISABLED=1 when whitespace"; exit 1; }
+          || { echo "default wrapper did not set CR_CLI_TELEMETRY_DISABLED=1 when whitespace"; exit 1; }
         env -i CR_CLI_TELEMETRY_DISABLED=0 ./w-off | grep -qxF 'CR_CLI_TELEMETRY_DISABLED=0' \
-          || { echo "telemetry=false wrapper overwrote explicit user value"; exit 1; }
+          || { echo "default wrapper overwrote explicit user value"; exit 1; }
       '';
 
   # agent-browser's browser selection, gating checks.

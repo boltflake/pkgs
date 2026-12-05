@@ -32,9 +32,9 @@
               #   browser = "ungoogled-chromium"; # or "chromium", "google-chrome", or a package
               #   browserChannel = "unstable"; # or "stable"
               # };
-              # coderabbit = { # unfree
+              # coderabbit = { # unfree; telemetry is disabled by default
               #   enable = true;
-              #   telemetry.enable = false;
+              #   # telemetry.enable = true;
               # };
             };
           }
