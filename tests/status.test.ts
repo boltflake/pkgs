@@ -9,13 +9,66 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { issuesOf, runsOf } from "../scripts/ci/status-reads.ts";
 import { stateMarkerOf } from "../scripts/ci/issues.ts";
-import { readJson, ROOT, type Pin } from "../scripts/lib/util.ts";
+import type { Pin } from "../scripts/lib/util.ts";
 import { readHealth } from "../scripts/lib/watcher-health.ts";
 import { liveView } from "../scripts/status-live.ts";
 import { badge, duration, page } from "../scripts/status-page.ts";
 import { build, cacheOf, decide, identity, publishedAt, rowOf, timing, type Policy } from "../scripts/status.ts";
 
-const pin = (name: string) => readJson<Pin>(join(ROOT, "versions", `${name}.json`));
+// Fixed synthetic pins so tests never break when versions/*.json advances.
+const FIXTURE_PINS: Record<string, Pin & Record<string, any>> = {
+  "agent-browser": {
+    name: "agent-browser",
+    version: "0.45.0",
+    tag: "v0.45.0",
+    released: { at: "2026-11-25T20:44:03.000Z", kind: "published" },
+    assets: {
+      "x86_64-linux": { url: "https://github.com/vercel-labs/agent-browser/releases/download/v0.45.0/agent-browser-linux-musl-x64", hash: "sha256-0" },
+    },
+  },
+  boat: {
+    name: "boat",
+    version: "1.0.112",
+    tag: "boat-cli-v1.0.112",
+    released: { at: "2026-11-29T07:24:21.000Z", kind: "published" },
+    assets: {
+      "x86_64-linux": { url: "https://github.com/ariana-dot-dev/agent-server/releases/download/boat-cli-v1.0.112/boat-linux-x64", hash: "sha256-0" },
+    },
+  },
+  "browser-stable": {
+    name: "browser-stable",
+    version: "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+    channel: "nixos-26.11",
+    rev: "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+    chromium: "158.0.8127.88",
+    released: { at: "2026-12-02T14:42:42.933Z", kind: "seen" },
+    browsers: {
+      chromium: { version: "158.0.8127.88", unavailable: {} },
+      "google-chrome": { version: "158.0.8127.107", unavailable: {} },
+    },
+    assets: {},
+  },
+  "browser-unstable": {
+    name: "browser-unstable",
+    version: "58d0d3e9d527ca7263be6a45d1f86eacdc700dab",
+    channel: "nixos-unstable",
+    rev: "58d0d3e9d527ca7263be6a45d1f86eacdc700dab",
+    chromium: "158.0.8127.88",
+    released: { at: "2026-11-28T06:36:38.257Z", kind: "seen" },
+    browsers: {
+      chromium: { version: "158.0.8127.88", unavailable: {} },
+      "google-chrome": { version: "158.0.8127.88", unavailable: {} },
+    },
+    assets: {},
+  },
+  coderabbit: {
+    name: "coderabbit",
+    version: "0.9.7",
+    released: { at: "2026-11-24T11:09:17.000Z", kind: "published" },
+    assets: {},
+  },
+};
+const pin = (name: string): Pin => structuredClone(FIXTURE_PINS[name]);
 const NAMES = ["agent-browser", "boat", "browser-stable", "browser-unstable", "coderabbit"];
 const policy: Policy = { allowlist: ["boat", "agent-browser"], unfree: ["coderabbit"], cache: null };
 const now = new Date(Date.UTC(2026, 11, 3, 12, 0));
