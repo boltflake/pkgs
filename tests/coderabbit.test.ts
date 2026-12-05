@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { checksumsFor, readJson, ROOT, type Pin } from "../scripts/lib/util.ts";
+import { checksumsFor, ROOT } from "../scripts/lib/util.ts";
 import { resolveCoderabbitRelease, Skip, verifyCoderabbitSignature } from "../scripts/lib/vendors.ts";
 
 const FIX = join(ROOT, "tests", "fixtures", "coderabbit");
@@ -12,12 +12,22 @@ const SUMS = readFileSync(join(FIX, "SHA256SUMS"));
 const SIG = readFileSync(join(FIX, "SHA256SUMS.sig"));
 
 describe("coderabbit release verification", () => {
-  it("verifies the real 0.9.7 signature and matches versions/coderabbit.json", () => {
+  it("verifies the real 0.9.7 signature and resolves expected asset hashes", () => {
     assert.equal(verifyCoderabbitSignature(SUMS, SIG, KEY), true);
     const resolved = resolveCoderabbitRelease("0.9.7", VERSION, SUMS, SIG, KEY, "Tue, 24 Nov 2026 11:09:17 GMT");
-    const pinned = readJson<Pin>(join(ROOT, "versions", "coderabbit.json"));
-    assert.equal(resolved.version, pinned.version);
-    assert.deepEqual(resolved.assets, pinned.assets);
+    assert.equal(resolved.version, "0.9.7");
+    assert.deepEqual(resolved.assets, {
+      "x86_64-linux": {
+        url: "https://cli.coderabbit.ai/releases/0.9.7/coderabbit-linux-x64.zip",
+        hash: "sha256-E4LYG2uYv73m56+9Upw6sfMVTLtsvfXYvrOIMYq1nFw=",
+        checksumSource: "https://cli.coderabbit.ai/releases/0.9.7/SHA256SUMS",
+      },
+      "aarch64-linux": {
+        url: "https://cli.coderabbit.ai/releases/0.9.7/coderabbit-linux-arm64.zip",
+        hash: "sha256-MzgodMvbIBEJ6hQPS0HxQUNJHDoRZFjUcekmQKh+amc=",
+        checksumSource: "https://cli.coderabbit.ai/releases/0.9.7/SHA256SUMS",
+      },
+    });
     assert.deepEqual(resolved.released, { at: "2026-11-24T11:09:17.000Z", kind: "published" });
   });
 

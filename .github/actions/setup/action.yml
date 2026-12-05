@@ -4,6 +4,9 @@ inputs:
   nix:
     description: Install Nix (and take Node from the pinned nixpkgs)
     default: "true"
+  userns:
+    description: Allow unprivileged user namespaces (Chromium's sandbox)
+    default: "false"
 runs:
   using: composite
   steps:
@@ -23,3 +26,7 @@ runs:
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: 26
+    - name: Allow user namespaces
+      if: inputs.userns == 'true'
+      shell: bash
+      run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0

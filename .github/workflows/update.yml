@@ -158,6 +158,8 @@ jobs:
           name: resolved
           path: ${{ runner.temp }}/resolved
       - uses: ./.github/actions/setup
+        with:
+          userns: "true"
       - name: Apply candidate and test
         run: |
           cp "$RUNNER_TEMP"/resolved/candidate/*.json versions/
@@ -284,6 +286,8 @@ jobs:
           ref: ${{ needs.publish.outputs.sha || needs.gate.outputs.head }}
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          userns: "true"
       - name: Run report-only optional browser variants
         env:
           TARGET_TREE: ${{ needs.publish.outputs.published || needs.gate.outputs.head_tree }}
