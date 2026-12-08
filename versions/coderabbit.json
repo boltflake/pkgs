@@ -1,20 +1,20 @@
 {
   "name": "coderabbit",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "assets": {
     "x86_64-linux": {
-      "url": "https://cli.coderabbit.ai/releases/0.9.8/coderabbit-linux-x64.zip",
-      "hash": "sha256-Ndcm64J9Jvqe/AAvPiAzegZ9JosnN5qTYS3/0WbmaIU=",
-      "checksumSource": "https://cli.coderabbit.ai/releases/0.9.8/SHA256SUMS"
+      "url": "https://cli.coderabbit.ai/releases/0.9.9/coderabbit-linux-x64.zip",
+      "hash": "sha256-w613sEVx50rnZkm72GH7X3SgFn9Wc2Xzn/E/ffCcDi0=",
+      "checksumSource": "https://cli.coderabbit.ai/releases/0.9.9/SHA256SUMS"
     },
     "aarch64-linux": {
-      "url": "https://cli.coderabbit.ai/releases/0.9.8/coderabbit-linux-arm64.zip",
-      "hash": "sha256-g8hDg0acp3YSxByJsB0uttNWuXQ5IqmgGD04Khs02qQ=",
-      "checksumSource": "https://cli.coderabbit.ai/releases/0.9.8/SHA256SUMS"
+      "url": "https://cli.coderabbit.ai/releases/0.9.9/coderabbit-linux-arm64.zip",
+      "hash": "sha256-PgEY2Nc3EOXyh66B5r44RI154tx8PFUhovHRH3CMsD4=",
+      "checksumSource": "https://cli.coderabbit.ai/releases/0.9.9/SHA256SUMS"
     }
   },
   "released": {
-    "at": "2026-12-03T15:12:21.000Z",
+    "at": "2026-12-08T20:50:34.000Z",
     "kind": "published"
   }
 }
