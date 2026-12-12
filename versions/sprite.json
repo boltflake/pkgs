@@ -1,0 +1,20 @@
+{
+  "name": "sprite",
+  "version": "2026-12-02",
+  "assets": {
+    "x86_64-linux": {
+      "url": "https://sprites.dev/dl/client/2026-12-02/sprite-linux-x86_64",
+      "hash": "sha256-gWaf05uS/MrOtNTuq8iBKkVY9nCQlNqJqRJkglxHDxA=",
+      "checksumSource": "https://sprites.dev/dl/client/2026-12-02/manifest.json"
+    },
+    "aarch64-linux": {
+      "url": "https://sprites.dev/dl/client/2026-12-02/sprite-linux-aarch64",
+      "hash": "sha256-aQR5GOhjRsPqfl3XjH/WKqidj1R6ifV1+QcAf9JZMeI=",
+      "checksumSource": "https://sprites.dev/dl/client/2026-12-02/manifest.json"
+    }
+  },
+  "released": {
+    "at": "2026-12-02T21:45:59.000Z",
+    "kind": "published"
+  }
+}

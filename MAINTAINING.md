@@ -20,14 +20,19 @@ Pin a single package by hand:
 node scripts/pin.ts github agent-browser v0.45.0
 node scripts/pin.ts github boat boat-cli-v1.0.112
 node scripts/pin.ts vendor coderabbit 0.9.7
+node scripts/pin.ts vendor freestyle 0.2.24
+node scripts/pin.ts vendor sail 0.23.0
+node scripts/pin.ts vendor sprite 2026-12-02
 ```
+
+`freestyle` is an npm package: its pin also holds its dependency tree (`modules`), resolved by `scripts/lib/npm.ts` with npm's rules for picking versions (for the Node the flake's nixpkgs packages, found with `nix eval`) and placing them when the version is first pinned, and kept while the version stays and every package in it still runs on that Node (each module records its `engines.node`; when nixpkgs' Node moves past one, the tree is resolved again). To take newer dependencies at the same version, delete `modules` from `versions/freestyle.json` and pin it again. A dependency that needs an install script, is limited to some platforms, bundles or requires peer dependencies (or conflicts with an optional one), ships an `npm-shrinkwrap.json`, has no release that runs on nixpkgs' Node, would need npm to replace a version it already placed, has a license outside `FREE_LICENSES`, or has an `engines.node` range the resolver can't read stops the update with a `resolve-failed` issue instead of being pinned.
 
 ## Local verification
 
 ```sh
 nix fmt -- --fail-on-change
 nix flake check -L
-nix build .#boat .#agent-browser .#coderabbit -L
+nix build .#boat .#agent-browser .#coderabbit .#freestyle .#sail .#sprite -L
 node --test tests/*.test.ts
 ```
 
@@ -55,7 +60,7 @@ When a candidate fails tests or signature verification in `update.yml`, an open 
 
 Three pieces keep the pins moving without anyone watching:
 
-- **The watcher** (`watcher/`, a Cloudflare Worker) asks every upstream once a minute: boat's update endpoint, agent-browser's latest GitHub release, CodeRabbit's `latest/VERSION` (only a plain `X.Y.Z` counts; a nightly is ignored), and the revisions of `nixos-unstable` and the newest released NixOS channel. When one changes it starts `update.yml`. It decides nothing else: the update run reads upstream again and does all the checking. About once an hour it also starts `pages.yml` and `health.yml`, because GitHub's own schedules skip runs.
+- **The watcher** (`watcher/`, a Cloudflare Worker) asks every upstream once a minute: boat's update endpoint, agent-browser's latest GitHub release, CodeRabbit's `latest/VERSION` (only a plain `X.Y.Z` counts; a nightly is ignored), freestyle's npm `latest` tag (a prerelease is ignored), Sail's `stable.txt`, Sprite's release channel pointer, and the revisions of `nixos-unstable` and the newest released NixOS channel. When one changes it starts `update.yml`. It decides nothing else: the update run reads upstream again and does all the checking. About once an hour it also starts `pages.yml` and `health.yml`, because GitHub's own schedules skip runs.
 - **The status page** (`pages.yml`, `scripts/status.ts`) is a GitHub Pages site built from `main`: each pin's version, when upstream released it, when it reached `main`, its license and whether it is in the binary cache, and, when the watcher answers, whether it is up to date, being tested, held by an issue, or newly found.
 - **The health check** (`health.yml`) runs hourly. It starts an ordinary update run (so updates still arrive if the watcher is down) and reads the watcher's `/health`. It opens an `automation` issue when the watcher stops answering or its state is more than 30 minutes old (`watcher-stalled`), when GitHub refuses the watcher's token (`watcher-auth`), or when a version the watcher saw more than two hours ago still isn't on `main` and no open issue explains why (`update-lag`). Each closes itself at the next healthy check.
 

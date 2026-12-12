@@ -81,6 +81,9 @@ let
     boat.enable = true;
     agent-browser.enable = true;
     coderabbit.enable = true;
+    freestyle.enable = true;
+    sail.enable = true;
+    sprite.enable = true;
   } { };
   abCustomBrowser = evaluate {
     agent-browser = {
@@ -152,6 +155,9 @@ let
       browser = fakeBrowser;
     };
     coderabbit.enable = true;
+    freestyle.enable = true;
+    sail.enable = true;
+    sprite.enable = true;
   };
   hmCrForeignBad =
     (withHM {
@@ -187,11 +193,21 @@ let
 in
 {
   module-eval = probe "module-eval" [
-    (!(hasSys ours.boat empty) && !(hasSys ours.agent-browser empty) && !(hasSys ours.coderabbit empty))
+    (lib.all (n: !(hasSys ours.${n} empty)) [
+      "boat"
+      "agent-browser"
+      "coderabbit"
+      "freestyle"
+      "sail"
+      "sprite"
+    ])
     (failures empty == [ ])
     (hasSys ours.boat all)
     (hasSys ours.agent-browser all)
     (hasSys ours.coderabbit all)
+    (hasSys ours.freestyle all)
+    (hasSys ours.sail all)
+    (hasSys ours.sprite all)
     ((firstOf "coderabbit" all).passthru.telemetry == false)
     (failures all == [ ])
     # With publicKey == null, no binary cache substituter is added.
@@ -229,6 +245,9 @@ in
 
   hm-module-eval = probe "hm-module-eval" [
     (hasHome ours.boat hmAll)
+    (hasHome ours.freestyle hmAll)
+    (hasHome ours.sail hmAll)
+    (hasHome ours.sprite hmAll)
     (lib.any (p: lib.getName p == "coderabbit" && p.passthru.telemetry == false) hmAll.home.packages)
     (lib.any (p: (p.browserChoice or null) == "package") hmAll.home.packages)
     (failures hmAll == [ ])

@@ -28,6 +28,17 @@ let
         // lib.optionalAttrs (abCfg.browserChannel != null) { inherit (abCfg) browserChannel; }
       );
 
+  # A package with no options of its own: enable and package.
+  plain = name: what: {
+    enable = mkEnableOption what;
+    package = mkOption {
+      type = types.package;
+      default = ours.${name};
+      defaultText = lib.literalExpression "boltflake-pkgs.packages.\${pkgs.stdenv.hostPlatform.system}.${name}";
+      description = "The ${name} package to install.";
+    };
+  };
+
   crCfg = cfg.coderabbit;
   crCanTelemetry = crCfg.package ? override && crCfg.package ? passthru.telemetry;
   coderabbit =
@@ -106,16 +117,23 @@ in
         '';
       };
     };
+
+    freestyle = plain "freestyle" "freestyle, Freestyle's VM CLI";
+    sail = plain "sail" "sail, Sail Research's Sailboxes CLI";
+    sprite = plain "sprite" "sprite, Fly.io's Sprites CLI (unfree)";
   };
 
   packages =
     lib.optional cfg.boat.enable cfg.boat.package
     ++ lib.optional cfg.agent-browser.enable agentBrowser
-    ++ lib.optional cfg.coderabbit.enable coderabbit;
+    ++ lib.optional cfg.coderabbit.enable coderabbit
+    ++ lib.optional cfg.freestyle.enable cfg.freestyle.package
+    ++ lib.optional cfg.sail.enable cfg.sail.package
+    ++ lib.optional cfg.sprite.enable cfg.sprite.package;
 
-  # Only free packages are published to the binary cache (coderabbit is unfree
-  # and never cached).
-  wantsCache = cfg.boat.enable || cfg.agent-browser.enable;
+  # Only free packages are published to the binary cache (coderabbit and
+  # sprite are unfree and never cached).
+  wantsCache = cfg.boat.enable || cfg.agent-browser.enable || cfg.freestyle.enable || cfg.sail.enable;
 
   assertions = [
     {

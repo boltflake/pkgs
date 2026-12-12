@@ -11,6 +11,11 @@
     "boat"
     "agent-browser"
     "coderabbit"
+    "freestyle"
+    # nixpkgs' `sail` is LakeSail's Spark engine, a different program: it
+    # keeps the name there, and ours is pkgs.boltflake-pkgs.sail.
+    "sail"
+    "sprite"
   ];
   # Checked by hand against nixpkgs (description, homepage, source): the
   # same program, at the same or a newer version, so ours may replace it.
@@ -18,6 +23,11 @@
     # vercel-labs/agent-browser, built from source there; nothing in
     # nixpkgs builds on it.
     "agent-browser"
+    # Fly.io's sprite, the same sprites.dev release binary (unfree) there,
+    # pinned at an older release; nothing in nixpkgs builds on it. nixpkgs'
+    # also builds for macOS, where ours (Linux only, like agent-browser)
+    # doesn't, so there the overlay leaves nixpkgs' (flake.nix).
+    "sprite"
   ];
   # Never at the top level, only under pkgs.boltflake-pkgs. Every package is in
   # `candidates` or here (the overlay check), so a new one has to be placed.

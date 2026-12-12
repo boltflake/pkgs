@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { ROOT } from "../scripts/lib/util.ts";
-import { BOAT, CODERABBIT } from "../shared/sources.ts";
+import { BOAT, CODERABBIT, FREESTYLE, SAIL, SPRITE } from "../shared/sources.ts";
 import { disabledWorkflow, health, HEARTBEAT_MS, KEY, MAX_BACKOFF_MS, run, type Env, type KV } from "../watcher/src/watcher.ts";
 
 const t0 = new Date(Date.UTC(2026, 11, 3, 12, 1));
@@ -28,6 +28,7 @@ const env = (kv: FakeKV): Env => ({ STATE: kv, GITHUB_TOKEN: "t", HEALTH_TOKEN: 
 function world() {
   const w = {
     browser: "v0.45.0", complete: true, prerelease: false, boat: "1.0.112", coderabbit: "0.9.7",
+    freestyle: "0.2.24" as string | number, sail: "0.23.0", sprite: "2026-12-02",
     channels: { "nixos-unstable": "a".repeat(40), "nixos-26.05": "b".repeat(40), "nixos-26.11": "c".repeat(40) } as Record<string, string>,
     /** Where the newest release's channel redirects (null: 404, not out yet). */
     release: "https://releases.nixos.org/nixos/26.11/nixos-26.11.838.ddb397fda8b2" as string | null,
@@ -55,6 +56,9 @@ function world() {
     if (channel && init?.method === "HEAD") return w.release ? new Response(null, { status: 302, headers: { location: w.release } }) : new Response("no", { status: 404 });
     if (url === BOAT.endpoint("linux-x64")) return Response.json({ channel: "prod", version: w.boat, tag: `boat-cli-v${w.boat}` });
     if (url === CODERABBIT.latest) return new Response(`${w.coderabbit}\n`);
+    if (url === FREESTYLE.distTags) return Response.json({ beta: "0.2.0-beta.7", latest: w.freestyle });
+    if (url === SAIL.latest) return new Response(`${w.sail}\n`);
+    if (url === SPRITE.latest) return new Response(`${w.sprite}\n`);
     return new Response("no", { status: 404 });
   };
   return { w, f: f as (url: string, init?: RequestInit) => Promise<Response> };
@@ -62,18 +66,18 @@ function world() {
 const versions = (state: { entries: Record<string, { version: string }> }) => Object.fromEntries(Object.entries(state.entries).map(([k, e]) => [k, e.version]));
 
 describe("release watcher", () => {
-  it("records all five upstreams at first sight and dispatches the update once", async () => {
+  it("records all eight upstreams at first sight and dispatches the update once", async () => {
     const kv = new FakeKV();
     const { w, f } = world();
     const { state, written } = await run(env(kv), t0, f);
     assert.ok(written);
     assert.deepEqual(versions(state), {
-      "agent-browser": "0.45.0", boat: "1.0.112", coderabbit: "0.9.7",
+      "agent-browser": "0.45.0", boat: "1.0.112", coderabbit: "0.9.7", freestyle: "0.2.24", sail: "0.23.0", sprite: "2026-12-02",
       "nixos/nixos-unstable": "a".repeat(40), "nixos/nixos-26.11": "c".repeat(40),
     });
     assert.deepEqual([w.sent["update.yml"], state.dispatch.pending, state.deployed, state.polledBy], [1, false, "v1", "v1"]);
     assert.equal(kv.reads, 1);
-    assert.equal(w.calls.length, 7, "one GraphQL query, boat, coderabbit, three NixOS requests and the dispatch");
+    assert.equal(w.calls.length, 10, "one GraphQL query, boat, coderabbit, freestyle, sail, sprite, three NixOS requests and the dispatch");
   });
 
   it("writes nothing until the heartbeat when nothing is new", async () => {
@@ -115,6 +119,29 @@ describe("release watcher", () => {
     assert.deepEqual([bad.state.entries.boat.version, w.sent["update.yml"]], ["1.0.112", 1]);
     w.coderabbit = "0.9.8";
     assert.equal((await run(env(kv), at(3), f)).state.entries.coderabbit.version, "0.9.8");
+    assert.equal(w.sent["update.yml"], 2);
+  });
+
+  it("takes only release versions from freestyle, sail and sprite", async () => {
+    const kv = new FakeKV();
+    const { w, f } = world();
+    await run(env(kv), t0, f);
+    // A prerelease on npm's latest tag is nothing new: the entry keeps the last release.
+    w.freestyle = "0.3.0-beta.1";
+    const pre = await run(env(kv), at(1), f);
+    assert.deepEqual([pre.state.entries.freestyle.version, pre.state.sources.freestyle.error, w.sent["update.yml"]], ["0.2.24", undefined, 1]);
+    // Not versions at all: parse errors, and nothing dispatched.
+    w.freestyle = 42;
+    w.sail = "<html>oops</html>";
+    w.sprite = "latest";
+    const bad = await run(env(kv), at(2), f);
+    assert.deepEqual(["freestyle", "sail", "sprite"].map((s) => bad.state.sources[s].error?.kind), ["parse", "parse", "parse"]);
+    assert.deepEqual([bad.state.entries.sail.version, bad.state.entries.sprite.version, w.sent["update.yml"]], ["0.23.0", "2026-12-02", 1]);
+    w.freestyle = "0.2.25";
+    w.sail = "0.23.1";
+    w.sprite = "2026-12-09";
+    const next = await run(env(kv), at(3), f);
+    assert.deepEqual([next.state.entries.freestyle.version, next.state.entries.sail.version, next.state.entries.sprite.version], ["0.2.25", "0.23.1", "2026-12-09"]);
     assert.equal(w.sent["update.yml"], 2);
   });
 

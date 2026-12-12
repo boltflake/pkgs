@@ -2,7 +2,7 @@
 
 For a packaging or CI vulnerability, report it privately through [GitHub Security Advisories](https://github.com/boltflake/pkgs/security/advisories/new). Include the affected commit, package, and configuration, and redact any personal tokens or credentials.
 
-For a vulnerability in an upstream tool (`boat`, `agent-browser`, or `coderabbit`), report it through the upstream project's security process.
+For a vulnerability in an upstream tool (`boat`, `agent-browser`, `coderabbit`, `freestyle`, `sail`, or `sprite`), report it through the upstream project's security process.
 
 ## Release verification keys
 
