@@ -1,28 +1,28 @@
 {
   "name": "browser-stable",
-  "version": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+  "version": "4d32be5ef474bfdd57d7074c70e61e1f029b62af",
   "assets": {},
   "channel": "nixos-26.11",
-  "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
-  "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
+  "rev": "4d32be5ef474bfdd57d7074c70e61e1f029b62af",
+  "narHash": "sha256-VOpY2+ZkjM73wWLzA8h/wH6K6oCNd0xkPz/pTEQ4uPE=",
   "chromium": "158.0.8127.107",
   "outPaths": {
-    "x86_64-linux": "/nix/store/7f018b6gxad3nsm4i4g0j3wv3j7p1h8a-ungoogled-chromium-158.0.8127.107",
-    "aarch64-linux": "/nix/store/90py9nxznk0qlgzd55vcg49k3qzckzxj-ungoogled-chromium-158.0.8127.107"
+    "x86_64-linux": "/nix/store/wbyrqhym145zhcipdmw3dippbpkwg8rx-ungoogled-chromium-158.0.8127.107",
+    "aarch64-linux": "/nix/store/qkikld3iih9vwgh5xar5a0653vcw7r5f-ungoogled-chromium-158.0.8127.107"
   },
   "browsers": {
     "chromium": {
       "version": "158.0.8127.107",
       "outPaths": {
-        "x86_64-linux": "/nix/store/z1vn0iz2j8m70psjnr1g1ha570n9dh8y-chromium-158.0.8127.107",
-        "aarch64-linux": "/nix/store/6hs7jkl7iid2w5xr8fdpgf8rismb8f1r-chromium-158.0.8127.107"
+        "x86_64-linux": "/nix/store/7f3zyfzjchy8xsh924rk40dr9jdh7djj-chromium-158.0.8127.107",
+        "aarch64-linux": "/nix/store/04pp3bp9hb4vjnd75kgvyqkjxsadyy33-chromium-158.0.8127.107"
       }
     },
     "google-chrome": {
       "version": "158.0.8127.107",
       "outPaths": {
-        "x86_64-linux": "/nix/store/qpygs6zgdb1gd65gln7x51fqylx2s2p4-google-chrome-158.0.8127.107",
-        "aarch64-linux": "/nix/store/4cqxj2c8i8cc2q17nrf2aky3d5y9y5ph-google-chrome-158.0.8127.107"
+        "x86_64-linux": "/nix/store/2ncvi0y11yk947ggqbi5xff278mvx50n-google-chrome-158.0.8127.107",
+        "aarch64-linux": "/nix/store/hbsqxvq4wiq4zd0hgkszr3252248z6ln-google-chrome-158.0.8127.107"
       },
       "assets": {
         "x86_64-linux": {
@@ -37,7 +37,7 @@
     }
   },
   "released": {
-    "at": "2026-12-05T03:02:17.780Z",
+    "at": "2026-12-12T03:23:35.012Z",
     "kind": "seen"
   }
 }
