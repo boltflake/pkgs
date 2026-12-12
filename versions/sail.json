@@ -1,0 +1,20 @@
+{
+  "name": "sail",
+  "version": "0.24.1",
+  "assets": {
+    "x86_64-linux": {
+      "url": "https://cli.sailresearch.com/v0.24.1/sail-x86_64-unknown-linux-gnu.tar.gz",
+      "hash": "sha256-XqFnWJCROpJrSxQYaEfDkkFJmEgMxa55hS8F02z/3pE=",
+      "checksumSource": "https://cli.sailresearch.com/v0.24.1/sail-x86_64-unknown-linux-gnu.tar.gz.sha256"
+    },
+    "aarch64-linux": {
+      "url": "https://cli.sailresearch.com/v0.24.1/sail-aarch64-unknown-linux-gnu.tar.gz",
+      "hash": "sha256-OAbjkOyNNHTQzxB8UYlhDWmSSl3gP7uE8CcA5r7XjqE=",
+      "checksumSource": "https://cli.sailresearch.com/v0.24.1/sail-aarch64-unknown-linux-gnu.tar.gz.sha256"
+    }
+  },
+  "released": {
+    "at": "2026-12-11T04:45:37.000Z",
+    "kind": "published"
+  }
+}

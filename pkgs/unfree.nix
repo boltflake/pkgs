@@ -3,4 +3,5 @@
 # ever uploaded to the public binary cache.
 [
   "coderabbit"
+  "sprite"
 ]

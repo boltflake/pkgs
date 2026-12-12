@@ -223,6 +223,19 @@ in
     refuse ${packages.coderabbit}/bin/cr update
     allow  ${packages.coderabbit}/bin/coderabbit update --help
 
+    refuse ${packages.sail}/bin/sail update
+    refuse ${packages.sail}/bin/sail --json update
+    refuse ${packages.sail}/bin/sail --mode prod update
+    allow  ${packages.sail}/bin/sail update --help
+    allow  ${packages.sail}/bin/sail --mode prod update --help
+
+    refuse ${packages.sprite}/bin/sprite upgrade
+    refuse ${packages.sprite}/bin/sprite upgrade --check
+    refuse ${packages.sprite}/bin/sprite --json upgrade
+    refuse ${packages.sprite}/bin/sprite -o acme upgrade
+    allow  ${packages.sprite}/bin/sprite upgrade --help
+    allow  ${packages.sprite}/bin/sprite --org upgrade list --help
+
     touch $out
   '';
 
@@ -230,6 +243,7 @@ in
   updater-switches = runCommand "updater-switches" { } ''
     grep -qF "export BOAT_NO_UPDATE='1'" ${packages.boat}/bin/boat
     grep -qF "export CODERABBIT_CLI_DISABLE_AUTO_UPDATE='true'" ${packages.coderabbit}/bin/coderabbit
+    grep -qF "export UPGRADE_CHECK='false'" ${packages.sprite}/bin/sprite
     touch $out
   '';
 
@@ -237,11 +251,16 @@ in
   as-shipped = runCommand "as-shipped" { } ''
     cmp -s ${packages.boat.src} ${packages.boat}/libexec/boat/boat
     cmp -s ${packages.agent-browser.src} ${packages.agent-browser}/libexec/agent-browser/agent-browser
+    cmp -s ${packages.sprite.src} ${packages.sprite}/libexec/sprite/sprite
     touch $out
   '';
 
   # License files installed where upstream ships them, and every unfree
   # package is recorded in pkgs/unfree.nix and absent from ci/cache-allowlist.json.
+  # sail and freestyle ship none to install: sail's tarball and wheel carry
+  # no license file, and freestyle's npm tarball has only its code, a README
+  # and package.json (its dependencies' own license files are installed with
+  # them).
   licences =
     let
       nonFree = builtins.filter (n: !isFreePkg packages.${n}) (builtins.attrNames packages);
@@ -277,6 +296,7 @@ in
       [
         "boat"
         "coderabbit"
+        "sprite"
       ]
     + "touch $out"
   );
@@ -296,6 +316,16 @@ in
         config.allowUnfree = true;
         overlays = [ self.overlays.default ];
       };
+      # Evaluated only: where none of ours builds.
+      darwin = import nixpkgs {
+        system = "aarch64-darwin";
+        config = { };
+        overlays = [ self.overlays.default ];
+      };
+      darwinPlain = import nixpkgs {
+        system = "aarch64-darwin";
+        config = { };
+      };
     in
     conditions "overlay" {
       "every package is in lib/overlay.nix candidates or notTopLevel" =
@@ -311,6 +341,21 @@ in
         fails pkgsNoUnfree.boltflake-pkgs.coderabbit.drvPath;
       "pkgs.boltflake-pkgs.coderabbit evaluates with allowUnfree = true" =
         builtins.isString pkgsWithUnfree.boltflake-pkgs.coderabbit.drvPath;
+      "freestyle is exposed at top level" = pkgsNoUnfree ? freestyle;
+      "pkgs.sail stays nixpkgs' own, a different program" =
+        pkgsNoUnfree ? sail
+        && (pkgsNoUnfree.sail.meta.homepage or null) != pkgsNoUnfree.boltflake-pkgs.sail.meta.homepage;
+      "pkgs.sprite is ours, replacing nixpkgs' (sameAsNixpkgs)" =
+        pkgsNoUnfree.sprite.version == packages.sprite.version
+        && pkgsNoUnfree.sprite.meta.position == pkgsNoUnfree.boltflake-pkgs.sprite.meta.position;
+      "pkgs.boltflake-pkgs.sprite fails evaluation without allowUnfree" =
+        fails pkgsNoUnfree.boltflake-pkgs.sprite.drvPath;
+      "on macOS, nixpkgs' own sprite and agent-browser stay (sameAsNixpkgs only where ours builds)" =
+        lib.all (n: darwin.${n}.meta.position == darwinPlain.${n}.meta.position)
+          [
+            "sprite"
+            "agent-browser"
+          ];
     } "";
 
   # lib/cache.nix agrees with flake.nix, templates, and README.md.
@@ -354,6 +399,9 @@ in
       d.boat.version == packages.boat.version
       && d.agent-browser.version == packages.agent-browser.version
       && d.coderabbit.version == packages.coderabbit.version
+      && d.freestyle.version == packages.freestyle.version
+      && d.sail.version == packages.sail.version
+      && d.sprite.version == packages.sprite.version
     );
 
   template = check "template" (

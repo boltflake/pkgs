@@ -26,12 +26,26 @@ export interface Asset {
   checksumSource?: string;
 }
 
+/** One npm package in a pinned dependency tree (scripts/lib/npm.ts), by its
+ * path under the package's own directory (`node_modules/a/node_modules/b`). */
+export interface Module {
+  version: string;
+  url: string;
+  hash: string;
+  license: string;
+  /** Its engines.node, when it has one (checked again when Node changes). */
+  engines?: string;
+}
+
 export interface Pin {
   name: string;
   version: string;
   tag?: string;
   assets: Record<string, Asset>;
   licenses?: Record<string, { url: string; hash: string }>;
+  /** An npm package's SPDX license and its dependency tree. */
+  license?: string;
+  modules?: Record<string, Module>;
   released?: Released;
 }
 
@@ -45,7 +59,7 @@ const sameFiles = (a: Record<string, { hash: string }>, b: Record<string, { hash
   return sa.join() === sb.join() && sa.every((s) => a[s].hash === b[s].hash);
 };
 
-export const sameBytes = (old: Pin, next: Pin) => sameFiles(old.assets, next.assets);
+export const sameBytes = (old: Pin, next: Pin) => sameFiles(old.assets, next.assets) && sameFiles(old.modules ?? {}, next.modules ?? {});
 
 /** A pin's version as people should see it: a browser pin's is a nixpkgs
  * revision, so its browsers' versions and channel instead. */

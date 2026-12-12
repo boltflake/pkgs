@@ -35,6 +35,9 @@
               #   enable = true;
               #   # telemetry.enable = true;
               # };
+              # freestyle.enable = true;
+              # sail.enable = true;
+              # sprite.enable = true; # unfree
             };
           }
         ];

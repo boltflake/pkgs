@@ -26,9 +26,12 @@ let
   self = {
     boat = callPackage ./boat/package.nix { };
     agent-browser = callPackage ./agent-browser/package.nix { inherit browserChannel; };
+    freestyle = callPackage ./freestyle/package.nix { };
+    sail = callPackage ./sail/package.nix { };
 
     # Unfree (see pkgs/unfree.nix)
     coderabbit = callPackage ./coderabbit/package.nix { };
+    sprite = callPackage ./sprite/package.nix { };
   };
 
   # The pins each package reads. A package is in the set only when its pins

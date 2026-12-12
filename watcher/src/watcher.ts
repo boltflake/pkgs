@@ -21,8 +21,8 @@
 // Pure apart from the injected fetch, KV and clock, so tests run it in Node.
 // Only web-standard APIs: no Node-only module may be imported here or in
 // shared/sources.ts.
-import { BOAT, channelUrl, CODERABBIT, GITHUB, isReleased, latestRelease, NIXOS_UNSTABLE, plainVersion, plausibleVersion, previousRelease,
-  versionOfTag } from "../../shared/sources.ts";
+import { BOAT, channelUrl, CODERABBIT, FREESTYLE, GITHUB, isReleased, latestRelease, NIXOS_UNSTABLE, plainVersion, plausibleVersion, previousRelease,
+  SAIL, SPRITE, spriteVersion, versionOfTag } from "../../shared/sources.ts";
 
 export interface KV {
   get(key: string): Promise<string | null>;
@@ -195,6 +195,41 @@ export const coderabbit: Source = {
   },
 };
 
+/** A pointer that holds a bare version (sail's stable.txt, sprite's release
+ * channel): only what `valid` accepts, as the updater; anything else is a
+ * parse error. */
+const pointerSource = (name: string, url: string, valid: (v: unknown) => string | null): Source => ({
+  name,
+  async read(f, _env, now) {
+    const version = valid((await text(await request(f, url, now))).trim());
+    if (!version) throw new SourceError("parse", `${url}: no release version`);
+    return { [name]: version };
+  },
+});
+
+export const sail = pointerSource("sail", SAIL.latest, plainVersion);
+export const sprite = pointerSource("sprite", SPRITE.latest, spriteVersion);
+
+/** freestyle: npm's `latest` tag, from the package's small dist-tags
+ * document. A prerelease there keeps the last release, as coderabbit's
+ * nightly does. */
+export const freestyle: Source = {
+  name: "freestyle",
+  async read(f, _env, now) {
+    let latest: unknown;
+    try {
+      latest = JSON.parse(await text(await request(f, FREESTYLE.distTags, now)))?.latest;
+    } catch (e) {
+      if (e instanceof SourceError) throw e;
+    }
+    if (!plausibleVersion(latest)) throw new SourceError("parse", `${FREESTYLE.distTags}: no latest version`);
+    const release = plainVersion(latest);
+    const seen: Record<string, string> = {};
+    if (release) seen.freestyle = release;
+    return seen;
+  },
+};
+
 /** NixOS channels, for agent-browser's browser pins: nixos-unstable's
  * revision, and the newest released stable channel's, found by asking
  * whether the newest release by date is out of beta. Three small requests.
@@ -226,7 +261,7 @@ export const nixos: Source = {
   },
 };
 
-export const SOURCES: Source[] = [github, boat, coderabbit, nixos];
+export const SOURCES: Source[] = [github, boat, coderabbit, freestyle, sail, sprite, nixos];
 
 export interface Failure { kind: ErrorKind; message: string; since: string }
 /** A timed workflow: its last successful send, and its failure and back-off. */

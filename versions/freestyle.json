@@ -1,0 +1,152 @@
+{
+  "name": "freestyle",
+  "version": "0.2.24",
+  "assets": {
+    "x86_64-linux": {
+      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.24.tgz",
+      "hash": "sha512-kHm42IPfcWp4Gpv0JLQt/mEVGitiaiLLO/wSDT+PVLNIARV+7Zyyh0I5yFO9/Qq1UcRsHHJcSwY3I00lMfe6fQ=="
+    },
+    "aarch64-linux": {
+      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.24.tgz",
+      "hash": "sha512-kHm42IPfcWp4Gpv0JLQt/mEVGitiaiLLO/wSDT+PVLNIARV+7Zyyh0I5yFO9/Qq1UcRsHHJcSwY3I00lMfe6fQ=="
+    }
+  },
+  "license": "MIT",
+  "modules": {
+    "node_modules/ansi-regex": {
+      "version": "5.0.1",
+      "url": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
+      "hash": "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
+      "license": "MIT",
+      "engines": ">=8"
+    },
+    "node_modules/ansi-styles": {
+      "version": "4.3.0",
+      "url": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
+      "hash": "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
+      "license": "MIT",
+      "engines": ">=8"
+    },
+    "node_modules/cliui": {
+      "version": "8.0.1",
+      "url": "https://registry.npmjs.org/cliui/-/cliui-8.0.1.tgz",
+      "hash": "sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==",
+      "license": "ISC",
+      "engines": ">=12"
+    },
+    "node_modules/color-convert": {
+      "version": "2.0.1",
+      "url": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
+      "hash": "sha512-RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
+      "license": "MIT",
+      "engines": ">=7.0.0"
+    },
+    "node_modules/color-name": {
+      "version": "1.1.4",
+      "url": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
+      "hash": "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
+      "license": "MIT"
+    },
+    "node_modules/dotenv": {
+      "version": "17.4.2",
+      "url": "https://registry.npmjs.org/dotenv/-/dotenv-17.4.2.tgz",
+      "hash": "sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==",
+      "license": "BSD-2-Clause",
+      "engines": ">=12"
+    },
+    "node_modules/emoji-regex": {
+      "version": "8.0.0",
+      "url": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
+      "hash": "sha512-MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
+      "license": "MIT"
+    },
+    "node_modules/escalade": {
+      "version": "3.2.0",
+      "url": "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz",
+      "hash": "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==",
+      "license": "MIT",
+      "engines": ">=6"
+    },
+    "node_modules/get-caller-file": {
+      "version": "2.0.5",
+      "url": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
+      "hash": "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==",
+      "license": "ISC",
+      "engines": "6.* || 8.* || >= 10.*"
+    },
+    "node_modules/is-fullwidth-code-point": {
+      "version": "3.0.0",
+      "url": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
+      "hash": "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
+      "license": "MIT",
+      "engines": ">=8"
+    },
+    "node_modules/require-directory": {
+      "version": "2.1.1",
+      "url": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
+      "hash": "sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==",
+      "license": "MIT",
+      "engines": ">=0.10.0"
+    },
+    "node_modules/string-width": {
+      "version": "4.2.3",
+      "url": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
+      "hash": "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
+      "license": "MIT",
+      "engines": ">=8"
+    },
+    "node_modules/strip-ansi": {
+      "version": "6.0.1",
+      "url": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
+      "hash": "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
+      "license": "MIT",
+      "engines": ">=8"
+    },
+    "node_modules/undici": {
+      "version": "8.14.1",
+      "url": "https://registry.npmjs.org/undici/-/undici-8.14.1.tgz",
+      "hash": "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==",
+      "license": "MIT",
+      "engines": ">=22.19.0"
+    },
+    "node_modules/wrap-ansi": {
+      "version": "7.0.0",
+      "url": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz",
+      "hash": "sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==",
+      "license": "MIT",
+      "engines": ">=10"
+    },
+    "node_modules/ws": {
+      "version": "8.23.2",
+      "url": "https://registry.npmjs.org/ws/-/ws-8.23.2.tgz",
+      "hash": "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==",
+      "license": "MIT",
+      "engines": ">=10.0.0"
+    },
+    "node_modules/y18n": {
+      "version": "5.0.8",
+      "url": "https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz",
+      "hash": "sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==",
+      "license": "ISC",
+      "engines": ">=10"
+    },
+    "node_modules/yargs": {
+      "version": "17.7.3",
+      "url": "https://registry.npmjs.org/yargs/-/yargs-17.7.3.tgz",
+      "hash": "sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==",
+      "license": "MIT",
+      "engines": ">=12"
+    },
+    "node_modules/yargs-parser": {
+      "version": "21.1.1",
+      "url": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-21.1.1.tgz",
+      "hash": "sha512-tVpsJW7DdjecAiFpbIB1e3qxIQsE6NoPc5/eTdrbbIC4h0LVsWhnoa3g+m2HclBIujHzsxZ4VJVA+GUuc2/LBw==",
+      "license": "ISC",
+      "engines": ">=12"
+    }
+  },
+  "released": {
+    "at": "2026-11-22T21:57:44.206Z",
+    "kind": "published"
+  }
+}

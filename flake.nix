@@ -52,8 +52,16 @@
             browserChannel = null;
           };
           rules = import ./lib/overlay.nix;
+          # A package nixpkgs also has is replaced only where ours builds
+          # (its pin's systems), so nixpkgs' stays on macOS. Read from the pin,
+          # not `ours`, which depends on `final`.
+          buildsHere =
+            name:
+            builtins.hasAttr prev.stdenv.hostPlatform.system (lib.importJSON ./versions/${name}.json).assets;
           topLevel = builtins.filter (
-            name: (!(prev ? ${name}) || builtins.elem name rules.sameAsNixpkgs) && builtins.hasAttr name ours
+            name:
+            (!(prev ? ${name}) || (builtins.elem name rules.sameAsNixpkgs && buildsHere name))
+            && builtins.hasAttr name ours
           ) rules.candidates;
         in
         {
