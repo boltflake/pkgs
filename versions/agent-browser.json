@@ -1,29 +1,29 @@
 {
   "name": "agent-browser",
-  "version": "0.45.0",
-  "tag": "v0.45.0",
+  "version": "0.45.1",
+  "tag": "v0.45.1",
   "assets": {
     "x86_64-linux": {
-      "url": "https://github.com/vercel-labs/agent-browser/releases/download/v0.45.0/agent-browser-linux-musl-x64",
-      "hash": "sha256-L1RtZNz1+sqUuLmO/6eCM//iXeHXt4yDkqxETm6YWLM=",
-      "assetId": 793079822,
-      "digest": "sha256:2f546d64dcf5faca94b8b98effa78233ffe25de1d7b78c8392ac444e6e9858b3"
+      "url": "https://github.com/vercel-labs/agent-browser/releases/download/v0.45.1/agent-browser-linux-musl-x64",
+      "hash": "sha256-NMNeMJKSasCV3DahdymARjodEAEtKpNpm8JThpsBOlU=",
+      "assetId": 882858426,
+      "digest": "sha256:34c35e3092926ac095dc36a1772980463a1d10012d2a93699bc253869b013a55"
     },
     "aarch64-linux": {
-      "url": "https://github.com/vercel-labs/agent-browser/releases/download/v0.45.0/agent-browser-linux-musl-arm64",
-      "hash": "sha256-0hmUnPRIAcyRRv00aEmXDYWEWO7I9JvP5TxHX3w5L7M=",
-      "assetId": 793079823,
-      "digest": "sha256:d219949cf44801cc9146fd346849970d858458eec8f49bcfe53c475f7c392fb3"
+      "url": "https://github.com/vercel-labs/agent-browser/releases/download/v0.45.1/agent-browser-linux-musl-arm64",
+      "hash": "sha256-41V+FFCdzbbL3BjYx0Ch3ZVHDhhdVO5VWuoowhZNjF0=",
+      "assetId": 882858429,
+      "digest": "sha256:e3557e14509dcdb6cbdc18d8c740a1dd95470e185d54ee555aea28c2164d8c5d"
     }
   },
   "licenses": {
     "LICENSE": {
-      "url": "https://raw.githubusercontent.com/vercel-labs/agent-browser/f0a98351ec920bd826b22c98dacf8414f04b9832/LICENSE",
+      "url": "https://raw.githubusercontent.com/vercel-labs/agent-browser/d0f06133e8e30f699c6ac7d435e4dd04c899beea/LICENSE",
       "hash": "sha256-AUuzHoPVwudq6hzG6CIXNGq0E2LzLLNVrQ9cEKoK6v8="
     }
   },
   "released": {
-    "at": "2026-11-25T20:44:03.000Z",
+    "at": "2026-12-15T02:25:39.000Z",
     "kind": "published"
   }
 }
