@@ -1,10 +1,10 @@
 {
   "name": "browser-unstable",
-  "version": "39b5f66b5e5b20ccd09f8bb68dfb44126068fe94",
+  "version": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
   "assets": {},
   "channel": "nixos-unstable",
-  "rev": "39b5f66b5e5b20ccd09f8bb68dfb44126068fe94",
-  "narHash": "sha256-vrZ57D6py3H5lm1PIVOoIsn2MKetRMkXCz/YKuyb19A=",
+  "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+  "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
   "chromium": "159.0.8154.58",
   "outPaths": {
     "x86_64-linux": "/nix/store/z2vkl3dplrcxphbzv2jd5h09jagd9jaz-ungoogled-chromium-159.0.8154.58",
@@ -12,32 +12,32 @@
   },
   "browsers": {
     "chromium": {
-      "version": "159.0.8154.58",
+      "version": "159.0.8154.107",
       "outPaths": {
-        "x86_64-linux": "/nix/store/ii8gjq1q8zqw9angfmylj4rc9yc8a3pw-chromium-159.0.8154.58",
-        "aarch64-linux": "/nix/store/2x1d1dy2i46269fnjj6npl9j86pjxzmr-chromium-159.0.8154.58"
+        "x86_64-linux": "/nix/store/swyvvpx6r2hn4vi0g17bry5sjniafbi9-chromium-159.0.8154.107",
+        "aarch64-linux": "/nix/store/wkpvyvpb8k514bm8nzlynwwyq76pmwci-chromium-159.0.8154.107"
       }
     },
     "google-chrome": {
-      "version": "159.0.8154.58",
+      "version": "159.0.8154.107",
       "outPaths": {
-        "x86_64-linux": "/nix/store/h4gc78gzns10q7cc8108zhzz6vgvcqdq-google-chrome-159.0.8154.58",
-        "aarch64-linux": "/nix/store/scfqb1hppxq4qn96xjhdxdp7jp9lxihy-google-chrome-159.0.8154.58"
+        "x86_64-linux": "/nix/store/3rndzcidy57851qbhsadrjz7r30vig2j-google-chrome-159.0.8154.107",
+        "aarch64-linux": "/nix/store/xz2rvqbz8vx55k3cz0b82hy0jrw56x06-google-chrome-159.0.8154.107"
       },
       "assets": {
         "x86_64-linux": {
-          "url": "https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.58-1_amd64.deb",
-          "hash": "sha256-WrnZPzqEorHZtfQO8FYaX2eiQsBzmIBUZU+Xui+pjpo="
+          "url": "https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.107-1_amd64.deb",
+          "hash": "sha256-66DMhZz1pBUW/HTK/8/aVjDaOkTLiXQlAP0XJCRoX7I="
         },
         "aarch64-linux": {
-          "url": "https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.58-1_arm64.deb",
-          "hash": "sha256-OJA5pk/mDGBHEjdnaHbRRtE9j/LcEEW8O+tZjqKzYm4="
+          "url": "https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.107-1_arm64.deb",
+          "hash": "sha256-6V+/ODJaMG5uriCviXuP42ImS1sobqriadGG/Ou7B+A="
         }
       }
     }
   },
   "released": {
-    "at": "2026-12-15T12:22:27.964Z",
+    "at": "2026-12-17T15:41:30.389Z",
     "kind": "seen"
   }
 }
