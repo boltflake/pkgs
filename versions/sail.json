@@ -1,20 +1,20 @@
 {
   "name": "sail",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "assets": {
     "x86_64-linux": {
-      "url": "https://cli.sailresearch.com/v0.25.0/sail-x86_64-unknown-linux-gnu.tar.gz",
-      "hash": "sha256-ksfxN2H9y4kECJycmTyffNgzOO+FGs+7A9DZff2G3xU=",
-      "checksumSource": "https://cli.sailresearch.com/v0.25.0/sail-x86_64-unknown-linux-gnu.tar.gz.sha256"
+      "url": "https://cli.sailresearch.com/v0.26.0/sail-x86_64-unknown-linux-gnu.tar.gz",
+      "hash": "sha256-Cn2bOHDjry0lV/xfmGHrhN2kKLpVSK6Hpxs98RFzIec=",
+      "checksumSource": "https://cli.sailresearch.com/v0.26.0/sail-x86_64-unknown-linux-gnu.tar.gz.sha256"
     },
     "aarch64-linux": {
-      "url": "https://cli.sailresearch.com/v0.25.0/sail-aarch64-unknown-linux-gnu.tar.gz",
-      "hash": "sha256-X9ffdZFxwMIKOcskjSbrW3+zO5bQ0X/sAyciGXPX2xg=",
-      "checksumSource": "https://cli.sailresearch.com/v0.25.0/sail-aarch64-unknown-linux-gnu.tar.gz.sha256"
+      "url": "https://cli.sailresearch.com/v0.26.0/sail-aarch64-unknown-linux-gnu.tar.gz",
+      "hash": "sha256-gz/hjyeNk9Y48hNM7Wsedqcxp9iSfm/t1gFbsiGTyzY=",
+      "checksumSource": "https://cli.sailresearch.com/v0.26.0/sail-aarch64-unknown-linux-gnu.tar.gz.sha256"
     }
   },
   "released": {
-    "at": "2026-12-14T20:52:28.000Z",
+    "at": "2026-12-19T10:26:38.000Z",
     "kind": "published"
   }
 }
