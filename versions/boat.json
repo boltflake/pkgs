@@ -1,19 +1,19 @@
 {
   "name": "boat",
-  "version": "1.0.200",
-  "tag": "boat-cli-v1.0.200",
+  "version": "1.0.207",
+  "tag": "boat-cli-v1.0.207",
   "assets": {
     "x86_64-linux": {
-      "url": "https://github.com/ariana-dot-dev/agent-server/releases/download/boat-cli-v1.0.200/boat-linux-x64",
-      "hash": "sha256-H/qp0rNhj9uoIivRqS3Nqlulk1glC+1NprMlFSZuQYQ=",
-      "assetId": 933794095,
-      "digest": "sha256:1ffaa9d2b3618fdba8222bd1a92dcdaa5ba59358250bed4da6b32515266e4184"
+      "url": "https://github.com/ariana-dot-dev/agent-server/releases/download/boat-cli-v1.0.207/boat-linux-x64",
+      "hash": "sha256-tABCKS6k14Ah/IK5XZV1uyWkVcXHSqnArNsRByK+XAo=",
+      "assetId": 952985085,
+      "digest": "sha256:b40042292ea4d78021fc82b95d9575bb25a455c5c74aa9c0acdb110722be5c0a"
     },
     "aarch64-linux": {
-      "url": "https://github.com/ariana-dot-dev/agent-server/releases/download/boat-cli-v1.0.200/boat-linux-arm64",
-      "hash": "sha256-IVj/wcwxvqvjnFEIjsCHNlUURRwOYxOR+HOHmd55UmE=",
-      "assetId": 933794089,
-      "digest": "sha256:2158ffc1cc31beabe39c51088ec087365514451c0e631391f8738799de795261"
+      "url": "https://github.com/ariana-dot-dev/agent-server/releases/download/boat-cli-v1.0.207/boat-linux-arm64",
+      "hash": "sha256-zlDfNEEFrehu63Nsw/95gmDXdIJswebtSuAvxX/r5N8=",
+      "assetId": 952985082,
+      "digest": "sha256:ce50df344105ade86eeb736cc3ff798260d774826cc1e6ed4ae02fc57febe4df"
     }
   },
   "licenses": {
@@ -23,7 +23,7 @@
     }
   },
   "released": {
-    "at": "2026-12-24T10:33:54.000Z",
+    "at": "2026-12-27T15:40:02.000Z",
     "kind": "published"
   }
 }
