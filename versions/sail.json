@@ -1,20 +1,20 @@
 {
   "name": "sail",
-  "version": "0.26.2",
+  "version": "0.26.3",
   "assets": {
     "x86_64-linux": {
-      "url": "https://cli.sailresearch.com/v0.26.2/sail-x86_64-unknown-linux-gnu.tar.gz",
-      "hash": "sha256-PcfikqL+kHXruygnUdIlK3FSNyNBAu4VD5Ury2X+2uw=",
-      "checksumSource": "https://cli.sailresearch.com/v0.26.2/sail-x86_64-unknown-linux-gnu.tar.gz.sha256"
+      "url": "https://cli.sailresearch.com/v0.26.3/sail-x86_64-unknown-linux-gnu.tar.gz",
+      "hash": "sha256-ka0n4WzYCuh3tC34ZBQpynHdYMrHY844nHQFQqVJKEQ=",
+      "checksumSource": "https://cli.sailresearch.com/v0.26.3/sail-x86_64-unknown-linux-gnu.tar.gz.sha256"
     },
     "aarch64-linux": {
-      "url": "https://cli.sailresearch.com/v0.26.2/sail-aarch64-unknown-linux-gnu.tar.gz",
-      "hash": "sha256-qe+TDnhMLT+yj34xlTBpZEjg3bssN3EOkCNpOAPpXN4=",
-      "checksumSource": "https://cli.sailresearch.com/v0.26.2/sail-aarch64-unknown-linux-gnu.tar.gz.sha256"
+      "url": "https://cli.sailresearch.com/v0.26.3/sail-aarch64-unknown-linux-gnu.tar.gz",
+      "hash": "sha256-qGfkrnKTI6Fogu4lhYbZZzem3wyXJTCCJnTY9pVDflQ=",
+      "checksumSource": "https://cli.sailresearch.com/v0.26.3/sail-aarch64-unknown-linux-gnu.tar.gz.sha256"
     }
   },
   "released": {
-    "at": "2026-12-28T09:04:46.000Z",
+    "at": "2026-12-28T18:39:48.000Z",
     "kind": "published"
   }
 }
