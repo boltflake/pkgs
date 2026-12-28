@@ -1,14 +1,14 @@
 {
   "name": "freestyle",
-  "version": "0.2.26",
+  "version": "0.2.28",
   "assets": {
     "x86_64-linux": {
-      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.26.tgz",
-      "hash": "sha512-PfOr/29hQEdhC/kw0HlYfciCRxEV7tAe80gNMCK/3u+8EjhkZi3seo8tWcvRGuiibQkjtfVj3s5q9eKH8K/ipw=="
+      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.28.tgz",
+      "hash": "sha512-QANmWCOMZk2Km0IHaHRZVAnM7qbzpK62QaW+xbstyKI2ugIYktakzBxjoCMx6YvlObAmBGra3JTFthgrIpj/gw=="
     },
     "aarch64-linux": {
-      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.26.tgz",
-      "hash": "sha512-PfOr/29hQEdhC/kw0HlYfciCRxEV7tAe80gNMCK/3u+8EjhkZi3seo8tWcvRGuiibQkjtfVj3s5q9eKH8K/ipw=="
+      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.28.tgz",
+      "hash": "sha512-QANmWCOMZk2Km0IHaHRZVAnM7qbzpK62QaW+xbstyKI2ugIYktakzBxjoCMx6YvlObAmBGra3JTFthgrIpj/gw=="
     }
   },
   "license": "MIT",
@@ -117,9 +117,9 @@
       "engines": ">=10"
     },
     "node_modules/ws": {
-      "version": "8.23.2",
-      "url": "https://registry.npmjs.org/ws/-/ws-8.23.2.tgz",
-      "hash": "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==",
+      "version": "8.23.4",
+      "url": "https://registry.npmjs.org/ws/-/ws-8.23.4.tgz",
+      "hash": "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==",
       "license": "MIT",
       "engines": ">=10.0.0"
     },
@@ -146,7 +146,7 @@
     }
   },
   "released": {
-    "at": "2026-12-13T22:32:22.830Z",
+    "at": "2026-12-28T22:34:05.188Z",
     "kind": "published"
   }
 }
