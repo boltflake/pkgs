@@ -1,14 +1,14 @@
 {
   "name": "freestyle",
-  "version": "0.2.29",
+  "version": "0.2.30",
   "assets": {
     "x86_64-linux": {
-      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.29.tgz",
-      "hash": "sha512-btod4AXhhdpvS/TDfq0W/bA3WYiEgCd4KW1/GtgHIOmTgq+/611xRUKH22YJ0cXtsLvLPwQwSQcEpqpU6wU5CQ=="
+      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.30.tgz",
+      "hash": "sha512-gp7AnqeOI5X9DOHf1WPoGVwn+9rg1yX3qlwX1mDuX5hyL6AVF/l3cEhttE4tV6ieLN9ahX8z/7pXPIOrXo2vfw=="
     },
     "aarch64-linux": {
-      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.29.tgz",
-      "hash": "sha512-btod4AXhhdpvS/TDfq0W/bA3WYiEgCd4KW1/GtgHIOmTgq+/611xRUKH22YJ0cXtsLvLPwQwSQcEpqpU6wU5CQ=="
+      "url": "https://registry.npmjs.org/freestyle/-/freestyle-0.2.30.tgz",
+      "hash": "sha512-gp7AnqeOI5X9DOHf1WPoGVwn+9rg1yX3qlwX1mDuX5hyL6AVF/l3cEhttE4tV6ieLN9ahX8z/7pXPIOrXo2vfw=="
     }
   },
   "license": "MIT",
@@ -146,7 +146,7 @@
     }
   },
   "released": {
-    "at": "2026-12-28T23:46:04.573Z",
+    "at": "2026-12-30T05:10:33.530Z",
     "kind": "published"
   }
 }
